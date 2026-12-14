@@ -21,6 +21,8 @@ python -m http.server 8080
 
 然后打开 http://localhost:8080 。Three.js 等库从 jsDelivr 加载，需要联网。
 
+修改蒲甘或东枝的页面后，提交前运行 `python tools/stamp.py`：它会更新样式和代码文件的版本号，避免访客的浏览器混用新旧文件。
+
 ## 说明
 
 - 建筑为艺术化简化，数量与位置不代表真实布局。
