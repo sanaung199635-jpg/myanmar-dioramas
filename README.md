@@ -4,12 +4,12 @@
 
 **在线打开：** https://sanaung199635-jpg.github.io/myanmar-dioramas/
 
-| 蒲甘 · 阿南达寺 | 东枝 · 苏拉穆尼寺 | 仰光大金塔 |
-| --- | --- | --- |
-| [![蒲甘](./covers/bagan.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/bagan-diorama/) | [![东枝](./covers/taunggyi.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/taunggyi-diorama/) | [![大金塔](./covers/shwedagon.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/shwedagon-diorama/) |
-| ပုဂံ · အာနန္ဒာဘုရား | တောင်ကြီးမြို့ · စူဠာမုနိ လောကချမ်းသာဘုရား | ရွှေတိဂုံဘုရား |
-| 320×320 体素平原、五座名塔、热气球群、24 小时昼夜、八种天气、电影镜头、GLB 导出 | 256×256 体素高原、白金佛寺、热气球节、三档降雪、雨、雾、四个时段 | 阶梯金塔、环塔佛龛、跪拜信众、三档降雪与融雪、四个时段、中英文介绍 |
-| [说明](./bagan-diorama/README.md) | [说明](./taunggyi-diorama/README.md) | [说明](./shwedagon-diorama/README.md) |
+| 曼德勒 · 皇宫 | 蒲甘 · 阿南达寺 | 东枝 · 苏拉穆尼寺 | 仰光大金塔 |
+| --- | --- | --- | --- |
+| [![曼德勒](./covers/mandalay.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/mandalay-diorama/) | [![蒲甘](./covers/bagan.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/bagan-diorama/) | [![东枝](./covers/taunggyi.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/taunggyi-diorama/) | [![大金塔](./covers/shwedagon.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/shwedagon-diorama/) |
+| မန္တလေးမြို့ · မန္တလေးနန်းတော် | ပုဂံ · အာနန္ဒာဘုရား | တောင်ကြီးမြို့ · စူဠာမုနိ လောကချမ်းသာဘုရား | ရွှေတိဂုံဘုရား |
+| 七重尖顶皇宫、十二座可开关城门、实时倒影护城河、雨雪雷雾、皇家庆典、60 秒电影、GLB 导出 | 320×320 体素平原、五座名塔、热气球群、24 小时昼夜、八种天气、电影镜头、GLB 导出 | 256×256 体素高原、白金佛寺、热气球节、三档降雪、雨、雾、四个时段 | 阶梯金塔、环塔佛龛、跪拜信众、三档降雪与融雪、四个时段、中英文介绍 |
+| [说明](./mandalay-diorama/README.md) | [说明](./bagan-diorama/README.md) | [说明](./taunggyi-diorama/README.md) | [说明](./shwedagon-diorama/README.md) |
 
 ## 本地运行
 
@@ -21,7 +21,7 @@ python -m http.server 8080
 
 然后打开 http://localhost:8080 。Three.js 等库从 jsDelivr 加载，需要联网。
 
-修改蒲甘或东枝的页面后，提交前运行 `python tools/stamp.py`：它会更新样式和代码文件的版本号，避免访客的浏览器混用新旧文件。
+修改曼德勒、蒲甘或东枝的页面后，提交前运行 `python tools/stamp.py`：它会更新样式和代码文件的版本号，避免访客的浏览器混用新旧文件。
 
 ## 说明
 

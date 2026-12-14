@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = ['bagan-diorama', 'taunggyi-diorama']
+PAGES = ['bagan-diorama', 'taunggyi-diorama', 'mandalay-diorama']
 
 for name in PAGES:
     page = ROOT / name
