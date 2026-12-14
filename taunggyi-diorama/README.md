@@ -12,6 +12,10 @@ python -m http.server 8080
 
 打开 http://localhost:8080 。ES Module 需要本地服务器，不能直接双击 html。Three.js 与缅文字体从 jsDelivr 加载，需要联网。
 
+## 语言
+
+右上角的圆形按钮在中文 → English → မြန်မာ 之间切换，按钮上写的是下一种语言。画面上一次只出现一种语言，选择会记住；建筑简介、提示和加载文字都有三种语言。
+
 ## 操作
 
 | 操作 | 效果 |
@@ -47,6 +51,7 @@ python -m http.server 8080
 | `src/sky.js` | 天空着色器与四个时段的光照参数 |
 | `src/pipeline.js` | HDR → SSAO → Bloom → 调色，自适应分辨率 |
 | `src/audio.js` | Web Audio 合成的风声、鸟鸣、寺钟、雨声、鼓点 |
+| `src/i18n.js` | 中文、英文、缅文界面词表与切换 |
 | `src/main.js` | 场景装配、镜头、状态机、界面 |
 
 ## 说明

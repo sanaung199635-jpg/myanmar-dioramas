@@ -72,7 +72,7 @@ export function buildSky(scene) {
           col = mix(col, vec3(2.2, 1.55, 0.95), uDisc * step(sd, 0.046 * disc) * (1.0 - uOver));
           // banded pixel clouds
           float cl = fb(vec2(p.x * 1.6 + uTime * 0.004, p.y * 6.5));
-          float band = smoothstep(0.5, 0.68, cl) * smoothstep(0.05, 0.3, q.y) * smoothstep(1.05, 0.55, q.y);
+          float band = smoothstep(0.5, 0.68, cl - 0.3 * smoothstep(0.62, 1.0, q.y)) * smoothstep(0.05, 0.3, q.y); // thin out towards the top, with no straight edge
           band = floor(band * 5.0 + 0.5) / 5.0;
           col = mix(col, uCloud, band * (0.42 + uOver * 0.2));
           // stars and a faint milky way

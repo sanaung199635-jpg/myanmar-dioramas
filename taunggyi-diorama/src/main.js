@@ -12,6 +12,7 @@ import { Crowd } from './people.js';
 import { TIMES, cloneTime, glide, sunDir, buildSky, makeEnv } from './sky.js';
 import { Pipeline, QUALITY } from './pipeline.js';
 import { Ambience } from './audio.js';
+import { tr, nextLang, onLang } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#stage');
@@ -23,7 +24,7 @@ const bar = $('.bar span');
 const note = $('#loading small');
 const step = (p, text) => {
   bar.style.width = `${p}%`;
-  note.textContent = text;
+  note.textContent = tr(text);
   // yield so the bar paints; the timer keeps background tabs loading too
   return new Promise((r) => setTimeout(r, 20));
 };
@@ -36,21 +37,21 @@ async function boot() {
   renderer.info.autoReset = true;
   const scene = new THREE.Scene();
 
-  await step(8, '铺设掸邦高原…');
+  await step(8, ['铺设掸邦高原…', 'Laying out the Shan plateau…', 'ရှမ်းကုန်းပြင်မြင့်ကို ခင်းနေသည်…']);
   buildTerrain(scene);
-  await step(34, '雕刻苏拉穆尼寺…');
+  await step(34, ['雕刻苏拉穆尼寺…', 'Carving Sulamuni Temple…', 'စူဠာမုနိဘုရားကို ထုလုပ်နေသည်…']);
   const temple = buildTemple(scene);
-  await step(60, '种下松林与村庄…');
+  await step(60, ['种下松林与村庄…', 'Planting pines and villages…', 'ထင်းရှူးပင်များနှင့် ရွာများကို ဖန်တီးနေသည်…']);
   const village = buildVillage(scene);
-  await step(78, '准备热气球…');
+  await step(78, ['准备热气球…', 'Preparing the balloons…', 'မီးပုံးပျံများကို ပြင်ဆင်နေသည်…']);
   const balloons = new Balloons(scene);
-  await step(88, '邀请僧侣与游客…');
+  await step(88, ['邀请僧侣与游客…', 'Inviting monks and visitors…', 'ရဟန်းများနှင့် ခရီးသည်များကို ဖိတ်ခေါ်နေသည်…']);
   const fx = new Fx(scene, { censers: temple.censers, chimneys: village.chimneys, trees: village.trees });
   const crowd = new Crowd(scene, fx);
   const sky = buildSky(scene);
   const lm = new LightMap(renderer, village.lights);
   scene.environment = makeEnv(renderer);
-  await step(96, '点亮灯火…');
+  await step(96, ['点亮灯火…', 'Lighting the lamps…', 'မီးများ ထွန်းညှိနေသည်…']);
 
   // ---------------------------------------------------------------- lights
   const hemi = new THREE.HemisphereLight();
@@ -99,7 +100,7 @@ async function boot() {
     Object.assign(view, { w, h });
     const atHome = !fly && !follow && zoomGoal === 1 && controls.target.distanceTo(home.target) < 0.5;
     // keep the slab, the spire and the balloon layer above the dock on any aspect ratio
-    const dock = w < 640 ? 100 : 96;
+    const dock = w < 640 ? 122 : 128;
     const needH = 306, needW = 372;
     const upp = Math.max(needH / (h - dock * 0.8), needW / w);
     view.halfH = (h * upp) / 2;
@@ -292,14 +293,9 @@ async function boot() {
   // ---------------------------------------------------------------- UI
   const toastEl = $('#toast');
   let toastT = 0;
-  function toast(zh, my = '') {
-    toastEl.textContent = zh;
-    if (my) {
-      const s = document.createElement('span');
-      s.lang = 'my';
-      s.textContent = my;
-      toastEl.append(s);
-    }
+  /** t: [zh, en, my] */
+  function toast(t) {
+    toastEl.textContent = tr(t);
     toastEl.classList.add('show');
     clearTimeout(toastT);
     toastT = setTimeout(() => toastEl.classList.remove('show'), 2600);
@@ -329,6 +325,7 @@ async function boot() {
     if (!on) return;
     const r = btn('snow').getBoundingClientRect(), w = levels.offsetWidth / 2 + 10;
     levels.style.left = `${clamp(r.left + r.width / 2, w, view.w - w)}px`;
+    levels.style.bottom = `${view.h - $('#dock').getBoundingClientRect().top + 8}px`;
   }
   const set = {
     time(t) {
@@ -337,7 +334,12 @@ async function boot() {
     snow(n) {
       S.snow = n;
       if (n) S.rain = false;
-      toast(['雪停了，积雪开始融化', '小雪飘落', '中雪纷飞', '大雪，冰雪佛国'][n], ['နှင်းရပ်ပြီ', 'နှင်းဖွဲဖွဲကျ', 'နှင်းကျ', 'နှင်းထူထပ်စွာကျ'][n]);
+      toast([
+        ['雪停了，积雪开始融化', 'The snow has stopped and is melting', 'နှင်းရပ်ပြီ'],
+        ['小雪飘落', 'Light snow', 'နှင်းဖွဲဖွဲကျ'],
+        ['中雪纷飞', 'Snow is falling', 'နှင်းကျ'],
+        ['大雪，冰雪佛国', 'Heavy snow over the temple', 'နှင်းထူထပ်စွာကျ'],
+      ][n]);
     },
     rain(on) {
       S.rain = on;
@@ -354,7 +356,7 @@ async function boot() {
       fw.launch = 0;
       if (on) {
         S.time = 'night'; // the fire-balloons fly after dark; the time buttons still work
-        toast('热气球节开始', 'တန်ဆောင်တိုင် မီးပုံးပျံပွဲတော်');
+        toast(['热气球节开始', 'The balloon festival begins', 'တန်ဆောင်တိုင် မီးပုံးပျံပွဲတော် စတင်ပြီ']);
       } else for (const b of balloons.list.filter((x) => x.state === 'cruise' && !x.followed).slice(0, Math.max(0, balloons.count - 13))) (b.state = 'leave'), (b.t = 0);
     },
     quality(q) {
@@ -385,14 +387,14 @@ async function boot() {
     follow = b;
     b.followed = true;
     flyTo({ target: b.mesh.position, el: 24 * deg, zoom: Math.max(camera.zoom, view.w < 640 ? 2.6 : 3.2) }, 2);
-    toast(`正在跟随：${b.T.zh}`, b.T.my);
+    toast([`正在跟随：${b.T.zh}`, `Following: ${b.T.en}`, `${b.T.my} နောက်သို့ လိုက်နေသည်`]);
     sync();
   }
   function launch() {
     const { b, full } = balloons.release();
     balloons.update(0, time, wx.wind, { add() {} });
     audio.burner();
-    toast(full ? `天空已满，最早的热气球飘走了 · ${b.T.zh}` : `${b.T.zh}升空`, full ? '' : b.T.my);
+    toast(full ? ['天空已满，最早的热气球飘走了', 'The sky is full, so the oldest balloon drifts away', 'ကောင်းကင်ပြည့်နေ၍ အစောဆုံးမီးပုံးပျံ ထွက်ခွာသွားသည်'] : [`${b.T.zh}升空`, `${b.T.en} is taking off`, `${b.T.my} တက်နေသည်`]);
     return b;
   }
   const goHome = () => {
@@ -419,15 +421,15 @@ async function boot() {
       startFollow(rising || launch());
     },
     sound() {
-      toast(audio.toggle() ? '环境音已开启' : '环境音已关闭', 'သဘာဝအသံ');
+      toast(audio.toggle() ? ['环境音已开启', 'Ambient sound on', 'သဘာဝအသံ ဖွင့်ထားသည်'] : ['环境音已关闭', 'Ambient sound off', 'သဘာဝအသံ ပိတ်ထားသည်']);
     },
     rotate() {
       controls.autoRotate = !controls.autoRotate;
     },
     full() {
       if (document.fullscreenElement) document.exitFullscreen();
-      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => toast('此浏览器不允许全屏'));
-      else toast('此浏览器不支持全屏');
+      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => toast(['此浏览器不允许全屏', 'This browser does not allow full screen', 'ဤဘရောက်ဇာတွင် မျက်နှာပြင်အပြည့် မရနိုင်ပါ']));
+      else toast(['此浏览器不允许全屏', 'This browser does not allow full screen', 'ဤဘရောက်ဇာတွင် မျက်နှာပြင်အပြည့် မရနိုင်ပါ']);
     },
     home: goHome,
   };
@@ -446,6 +448,14 @@ async function boot() {
     set.snow(+b.dataset.snow);
     if (!S.snow) showLevels(false);
     sync();
+  });
+  $('#lang').addEventListener('click', () => {
+    showLevels(false);
+    nextLang();
+  });
+  onLang(() => {
+    fillCard();
+    toastEl.classList.remove('show');
   });
   $('.quality').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -471,20 +481,26 @@ async function boot() {
   // ---------------------------------------------------------------- click to look closer
   const box = (x0, y0, z0, x1, y1, z1) => new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
   const SPOTS = [
-    { b: box(-12, 48, 2, 12, 66, 12), at: [0, 58, 8], z: 7, el: 16, az: 14, zh: '白色拱门与主佛', my: 'စူဠာမုနိ မုခ်ဦး', tx: '火焰形金色山花下是尖拱入口，殿内金佛常年灯火通明，信众在门前跪拜。' },
-    { b: box(-24, 48, -48, 24, 84, 0), at: [0, 74, TEMPLE.z], z: 2.5, el: 24, zh: '苏拉穆尼寺', my: 'စူဠာမုနိ လောကချမ်းသာဘုရား', tx: '东枝最醒目的白金佛寺。四面门廊、层层退台的布局致敬蒲甘阿南达寺。' },
-    { b: box(-10, 84, -34, 10, 132, -14), at: [0, 102, TEMPLE.z], z: 4, el: 18, zh: '金色主塔', my: 'ရွှေစေတီတော်', tx: '带棱的“玉米穗”式塔身贴满金箔，塔顶是宝伞、风标与宝珠。' },
+    { b: box(-12, 48, 2, 12, 66, 12), at: [0, 58, 8], z: 7, el: 16, az: 14, zh: '白色拱门与主佛', en: 'White porch and main Buddha', my: 'စူဠာမုနိ မုခ်ဦး', tx: ['火焰形金色山花下是尖拱入口，殿内金佛常年灯火通明，信众在门前跪拜。', 'A pointed arch under a flame-shaped golden pediment. Lamps burn before the golden Buddha all year, and devotees kneel at the door.', 'မီးလျှံပုံ ရွှေရောင်မုခ်ဦးအောက်တွင် ချွန်သောပေါင်းကူးဝင်ပေါက် ရှိသည်။ ရွှေဘုရားရှေ့တွင် တစ်နှစ်ပတ်လုံး မီးထွန်းထားပြီး ဘုရားဖူးများ ဝတ်ပြုကြသည်။'] },
+    { b: box(-24, 48, -48, 24, 84, 0), at: [0, 74, TEMPLE.z], z: 2.5, el: 24, zh: '苏拉穆尼寺', en: 'Sulamuni Temple', my: 'စူဠာမုနိ လောကချမ်းသာဘုရား', tx: ['东枝最醒目的白金佛寺。四面门廊、层层退台的布局致敬蒲甘阿南达寺。', 'The most striking white and gold temple in Taunggyi. Its four porches and stepped terraces pay homage to Ananda Temple in Bagan.', 'တောင်ကြီးမြို့၏ အထင်ရှားဆုံး ရွှေဖြူရောင်ဘုရား ဖြစ်သည်။ မုခ်လေးဖက်နှင့် အဆင့်ဆင့်ပစ္စယာများသည် ပုဂံ အာနန္ဒာဘုရားကို ဂုဏ်ပြုထားခြင်း ဖြစ်သည်။'] },
+    { b: box(-10, 84, -34, 10, 132, -14), at: [0, 102, TEMPLE.z], z: 4, el: 18, zh: '金色主塔', en: 'Golden spire', my: 'ရွှေစေတီတော်', tx: ['带棱的“玉米穗”式塔身贴满金箔，塔顶是宝伞、风标与宝珠。', 'The ribbed, corncob-shaped spire is covered in gold leaf and topped by an umbrella, a vane and a jewel.', 'ပြောင်းဖူးပုံ စေတီတော်ကို ရွှေချထားပြီး ထိပ်တွင် ထီးတော်၊ ငှက်မြတ်နားနှင့် စိန်ဖူးတော် ရှိသည်။'] },
     ...[[-41.5, 17.5], [41.5, 17.5], [-22, 17.5], [22, 17.5], [-41.5, -65.5], [41.5, -65.5], [-41.5, -2], [41.5, -2], [-41.5, -46], [41.5, -46], [-22, -65.5], [22, -65.5]].map(([x, z]) => ({
-      b: box(x - 4.5, 48, z - 4.5, x + 4.5, 78, z + 4.5), at: [x, 62, z], z: 6, el: 22, zh: '环寺小佛塔', my: 'စေတီရံများ', tx: '十二座小佛塔环绕主寺，四面佛龛内供奉金佛，入夜后透出暖光。',
+      b: box(x - 4.5, 48, z - 4.5, x + 4.5, 78, z + 4.5), at: [x, 62, z], z: 6, el: 22, zh: '环寺小佛塔', en: 'Encircling stupas', my: 'စေတီရံများ', tx: ['十二座小佛塔环绕主寺，四面佛龛内供奉金佛，入夜后透出暖光。', 'Twelve small stupas surround the temple. Golden Buddhas sit in the niches on each side, and warm light shines out after dark.', 'စေတီငယ် ဆယ့်နှစ်ဆူသည် ဘုရားကို ဝန်းရံထားသည်။ လေးဖက်လိုဏ်များတွင် ရွှေဘုရားများ ကိန်းဝပ်ပြီး ညအချိန်တွင် အလင်းရောင်နွေးနွေး ထွက်သည်။'],
     })),
-    { b: box(-10, 12, 26, 10, 48, 98), at: [0, 32, 62], z: 2.8, el: 34, az: 32, zh: '朝圣石阶', my: 'စောင်းတန်း', tx: '三段白色石阶从山脚直通山顶，两侧是雕花栏杆与金色路灯，僧侣每日往来。' },
-    { b: box(-17, 12, 98, 17, 54, 118), at: [0, 28, 106], z: 4.4, el: 20, az: 24, zh: '山门与石狮', my: 'မုခ်ဦးနှင့် ခြင်္သေ့ရုပ်', tx: '缅式多层塔顶山门，一对白色守护石狮（chinthe）立于两旁。' },
-    { b: box(SHRINE.x - 9, SHRINE.h - 8, SHRINE.z - 9, SHRINE.x + 9, SHRINE.h + 34, SHRINE.z + 9), at: [SHRINE.x, SHRINE.h + 12, SHRINE.z], z: 4, el: 22, zh: '山崖小金塔', my: 'တောင်ပေါ်စေတီ', tx: '“东枝”在缅语里意为“大山”。石灰岩山崖上的小塔俯瞰全城。' },
-    { b: box(FIELD.x - 21, 12, FIELD.z - 21, FIELD.x + 21, 26, FIELD.z + 21), at: [FIELD.x, 24, FIELD.z], z: 3, el: 30, zh: '热气球节广场', my: 'မီးပုံးပျံကွင်း', tx: '每年缅历八月（公历十一月前后）点灯节，东枝会放飞巨大的手工纸热气球。' },
-    { b: box(POND.x - 18, 6, POND.z - 14, POND.x + 18, 13, POND.z + 14), at: [POND.x, 12, POND.z], z: 3.6, el: 32, zh: '莲花池', my: 'ကြာကန်', tx: '山脚的静水莲池，下雪时会慢慢结冰。' },
-    ...HOUSES.map(([x, z]) => ({ b: box(x - 8, terrainY(x, z), z - 8, x + 8, terrainY(x, z) + 15, z + 8), at: [x, terrainY(x, z) + 7, z], z: 5.4, el: 26, zh: '山脚民居', my: 'ရိုးရာရှမ်းအိမ်', tx: '红色屋顶的木竹民居与高脚屋，入夜后窗户会亮起灯。' })),
+    { b: box(-10, 12, 26, 10, 48, 98), at: [0, 32, 62], z: 2.8, el: 34, az: 32, zh: '朝圣石阶', en: 'Pilgrim stairway', my: 'စောင်းတန်း', tx: ['三段白色石阶从山脚直通山顶，两侧是雕花栏杆与金色路灯，僧侣每日往来。', 'Three flights of white steps climb from the foot of the hill to the top, between carved balustrades and golden lamps. Monks walk here every day.', 'အဖြူရောင်လှေကားသုံးဆင့်သည် တောင်ခြေမှ တောင်ထိပ်အထိ ရောက်သည်။ ဘေးတွင် ပန်းပုလက်ရန်းနှင့် ရွှေရောင်မီးတိုင်များ ရှိပြီး ရဟန်းများ နေ့စဉ် သွားလာကြသည်။'] },
+    { b: box(-17, 12, 98, 17, 54, 118), at: [0, 28, 106], z: 4.4, el: 20, az: 24, zh: '山门与石狮', en: 'Gate and stone lions', my: 'မုခ်ဦးနှင့် ခြင်္သေ့ရုပ်', tx: ['缅式多层塔顶山门，一对白色守护石狮立于两旁。', 'A Burmese gateway with a tiered spire, guarded by a pair of white stone lions called chinthe.', 'အဆင့်ဆင့်ပြာသာဒ်ပါသော မြန်မာ့မုခ်ဦးဖြစ်ပြီး အဖြူရောင် ခြင်္သေ့ရုပ်တစ်စုံက စောင့်ကြပ်နေသည်။'] },
+    { b: box(SHRINE.x - 9, SHRINE.h - 8, SHRINE.z - 9, SHRINE.x + 9, SHRINE.h + 34, SHRINE.z + 9), at: [SHRINE.x, SHRINE.h + 12, SHRINE.z], z: 4, el: 22, zh: '山崖小金塔', en: 'Clifftop stupa', my: 'တောင်ပေါ်စေတီ', tx: ['“东枝”在缅语里意为“大山”。石灰岩山崖上的小塔俯瞰全城。', 'Taunggyi means “big mountain” in Burmese. This small stupa on a limestone cliff looks out over the whole town.', '“တောင်ကြီး” ဟူသည် တောင်ကြီးတစ်လုံးဟု အဓိပ္ပာယ်ရသည်။ ထုံးကျောက်ကမ်းပါးပေါ်ရှိ စေတီငယ်မှ မြို့တစ်မြို့လုံးကို မြင်ရသည်။'] },
+    { b: box(FIELD.x - 21, 12, FIELD.z - 21, FIELD.x + 21, 26, FIELD.z + 21), at: [FIELD.x, 24, FIELD.z], z: 3, el: 30, zh: '热气球节广场', en: 'Festival ground', my: 'မီးပုံးပျံကွင်း', tx: ['每年缅历八月（公历十一月前后）点灯节，东枝会放飞巨大的手工纸热气球。', 'During the Tazaungdaing festival of lights, around November each year, Taunggyi sends up huge handmade paper balloons.', 'နှစ်စဉ် နိုဝင်ဘာလဝန်းကျင် တန်ဆောင်တိုင်ပွဲတော်တွင် တောင်ကြီးမြို့၌ လက်လုပ်စက္ကူမီးပုံးပျံကြီးများ လွှတ်တင်ကြသည်။'] },
+    { b: box(POND.x - 18, 6, POND.z - 14, POND.x + 18, 13, POND.z + 14), at: [POND.x, 12, POND.z], z: 3.6, el: 32, zh: '莲花池', en: 'Lotus pond', my: 'ကြာကန်', tx: ['山脚的静水莲池，下雪时会慢慢结冰。', 'A still pond at the foot of the hill. It slowly freezes when it snows.', 'တောင်ခြေရှိ ငြိမ်သက်သော ကြာကန်ဖြစ်ပြီး နှင်းကျချိန်တွင် ဖြည်းဖြည်းချင်း ရေခဲသွားသည်။'] },
+    ...HOUSES.map(([x, z]) => ({ b: box(x - 8, terrainY(x, z), z - 8, x + 8, terrainY(x, z) + 15, z + 8), at: [x, terrainY(x, z) + 7, z], z: 5.4, el: 26, zh: '山脚民居', en: 'Hillside homes', my: 'ရိုးရာရှမ်းအိမ်', tx: ['红色屋顶的木竹民居与高脚屋，入夜后窗户会亮起灯。', 'Red-roofed houses of wood and bamboo, some on stilts. Their windows light up after dark.', 'အနီရောင်အမိုးရှိ သစ်သားနှင့် ဝါးအိမ်များ၊ ခြေတံရှည်အိမ်များ ဖြစ်သည်။ ညအချိန်တွင် ပြတင်းပေါက်များ၌ မီးလင်းသည်။'] })),
   ];
   const info = $('#info');
+  let card = null;
+  function fillCard() {
+    if (!card) return;
+    info.querySelector('b').textContent = tr([card.zh, card.en, card.my]);
+    info.querySelector('p').textContent = tr(card.tx);
+  }
   function hideInfo() {
     info.hidden = true;
   }
@@ -550,15 +566,14 @@ async function boot() {
     controls.autoRotate = false;
     const mob = view.w < 640;
     flyTo({ target: new THREE.Vector3(...s.at), az: s.az !== undefined ? s.az * deg : undefined, el: s.el * deg, zoom: s.z * (mob ? 0.7 : 1) });
-    info.querySelector('b').textContent = s.zh;
-    info.querySelector('i').textContent = s.my;
-    info.querySelector('p').textContent = s.tx;
+    card = s;
+    fillCard();
     info.hidden = false;
     sync();
   };
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', () => (resize(), showLevels(false)));
 
   // ---------------------------------------------------------------- go
   let saved = null;
@@ -594,15 +609,19 @@ async function boot() {
   }
   tick(last);
   renderer.setAnimationLoop(tick);
-  await step(100, '完成');
+  await step(100, ['完成', 'Ready', 'ပြီးပါပြီ']);
   $('#loading').classList.add('done');
   setTimeout(() => $('#loading').remove(), 1200);
 
   // small handle for debugging and automated checks
-  window.taunggyi = { S, wx, set, act, sync, balloons, fx, crowd, camera, controls, pipe, renderer, flyTo, update, home, deg, sky, cur };
+  window.taunggyi = { SPOTS, S, wx, set, act, sync, balloons, fx, crowd, camera, controls, pipe, renderer, flyTo, update, home, deg, sky, cur };
 }
 
 boot().catch((err) => {
   console.error(err);
-  note.textContent = '无法启动 3D 场景：请使用支持 WebGL 2 的新版浏览器，并检查网络能否访问 cdn.jsdelivr.net。';
+  note.textContent = tr([
+    '无法启动 3D 场景：请使用支持 WebGL 2 的新版浏览器，并检查网络能否访问 cdn.jsdelivr.net。',
+    'The 3D scene could not start. Please use a recent browser with WebGL 2 and check that cdn.jsdelivr.net is reachable.',
+    '3D မြင်ကွင်းကို ဖွင့်၍မရပါ။ WebGL 2 ပါသော ဘရောက်ဇာအသစ်ကို သုံးပြီး cdn.jsdelivr.net သို့ ချိတ်ဆက်နိုင်မှု စစ်ဆေးပါ။',
+  ]);
 });

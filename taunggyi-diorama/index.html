@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>东枝 · 苏拉穆尼寺 | Mini Myanmar — Taunggyi</title>
+  <title>东枝 · 苏拉穆尼寺</title>
   <meta name="description" content="可交互的 3D 体素微缩沙盘：掸邦高原、白金佛寺、热气球节、昼夜与雨雪云雾。" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-myanmar@5/myanmar-400.css" media="print" onload="this.media='all'" />
@@ -19,66 +19,55 @@
   </script>
 </head>
 <body>
-  <canvas id="stage" aria-label="东枝苏拉穆尼寺 3D 体素沙盘"></canvas>
+  <canvas id="stage"></canvas>
 
-  <header class="brand">
-    <p class="en">MINI MYANMAR — TAUNGGYI</p>
-    <h1 lang="my">တောင်ကြီးမြို့</h1>
-    <p class="zh">东枝 · 苏拉穆尼寺</p>
-    <p class="my" lang="my">စူဠာမုနိ လောကချမ်းသာဘုရား</p>
-  </header>
+  <header class="brand"><span class="dot"></span><b data-t="东枝">东枝</b><span data-t="苏拉穆尼寺">苏拉穆尼寺</span></header>
 
-  <div class="quality glass" role="group" aria-label="画质">
-    <span id="fps" title="帧率">60</span>
-    <button data-q="low">低</button><button data-q="mid">中</button><button data-q="high">高</button>
+  <div class="top">
+    <button class="lang glass" id="lang">EN</button>
+    <div class="quality glass" role="group">
+      <span id="fps">60</span>
+      <button data-q="low" data-t="低">低</button><button data-q="mid" data-t="中">中</button><button data-q="high" data-t="高">高</button>
+    </div>
   </div>
 
   <aside class="info glass" id="info" aria-live="polite" hidden>
-    <button class="x" aria-label="关闭">×</button>
-    <b></b><i lang="my"></i><p></p>
+    <button class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <b></b><p></p>
   </aside>
   <div class="toast glass" id="toast" role="status"></div>
 
-  <div class="levels glass" id="levels" role="group" aria-label="降雪等级" hidden>
-    <button data-snow="0">关闭<i lang="my">ပိတ်</i></button>
-    <button data-snow="1">小雪<i lang="my">အနည်းငယ်</i></button>
-    <button data-snow="2">中雪<i lang="my">အသင့်အတင့်</i></button>
-    <button data-snow="3">大雪<i lang="my">သည်းထန်</i></button>
+  <div class="levels glass" id="levels" role="group" hidden>
+    <button data-snow="0" data-t="关闭">关闭</button><button data-snow="1" data-t="小雪">小雪</button><button data-snow="2" data-t="中雪">中雪</button><button data-snow="3" data-t="大雪">大雪</button>
   </div>
 
-  <nav class="dock glass" id="dock" aria-label="控制面板">
-    <div class="grp">
-      <button data-time="dawn"><em>🌤️</em>清晨<i lang="my">အရုဏ်ဦး</i></button>
-      <button data-time="day"><em>☀️</em>白天<i lang="my">နေ့ခင်း</i></button>
-      <button data-time="dusk"><em>🌅</em>日落<i lang="my">နေဝင်ချိန်</i></button>
-      <button data-time="night"><em>🌙</em>夜晚<i lang="my">ညအချိန်</i></button>
+  <nav class="dock" id="dock">
+    <div class="tools glass">
+      <button data-act="snow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M9.8 4.6L12 6.8l2.2-2.2M9.8 19.4L12 17.2l2.2 2.2"/></svg><span data-t="下雪">下雪</span></button>
+      <button data-act="rain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 14.5h9a3.6 3.6 0 0 0 .4-7.2 5 5 0 0 0-9.6 1.1 3.1 3.1 0 0 0 .2 6.1z"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/></svg><span data-t="下雨">下雨</span></button>
+      <button data-act="mist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5c2.7-2 5.3-2 8 0s5.3 2 8 0M4 13c2.7-2 5.3-2 8 0s5.3 2 8 0M4 17.5c2.7-2 5.3-2 8 0s5.3 2 8 0"/></svg><span data-t="云雾">云雾</span></button>
+      <button data-act="balloon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6.3 6.3 0 0 1 6.3 6.3c0 3.3-2.6 5.6-4.1 7.2H9.8c-1.5-1.6-4.1-3.9-4.1-7.2A6.3 6.3 0 0 1 12 3z"/><path d="M12 3c-3.4 3.6-3.4 9 0 13.5c3.4-4.5 3.4-9.9 0-13.5M10 16.5v1.5M14 16.5v1.5M9.7 18h4.6v3H9.7z"/></svg><span data-t="放飞气球">放飞气球</span></button>
+      <button data-act="fest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4M6 6l2.8 2.8M15.2 15.2L18 18M18 6l-2.8 2.8M8.8 15.2L6 18"/><circle cx="12" cy="12" r=".8"/></svg><span data-t="热气球节">热气球节</span></button>
+      <button data-act="follow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h11.5v9H3.5zM15 10.8l5.5-3v8.4l-5.5-3"/></svg><span data-t="跟随升空">跟随升空</span></button>
+      <button data-act="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg><span data-t="环境音">环境音</span></button>
+      <button data-act="rotate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg><span data-t="自动旋转">自动旋转</span></button>
+      <button data-act="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/></svg><span data-t="默认视角">默认视角</span></button>
+      <button data-act="full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H4.5V9M15 4.5h4.5V9M9 19.5H4.5V15M15 19.5h4.5V15"/></svg><span data-t="全屏">全屏</span></button>
     </div>
-    <div class="grp">
-      <button data-act="snow" aria-haspopup="true"><em>❄️</em>下雪<i lang="my">နှင်းကျ</i></button>
-      <button data-act="rain"><em>🌧️</em>下雨<i lang="my">မိုးရွာ</i></button>
-      <button data-act="mist"><em>🌫️</em>云雾<i lang="my">မြူဆိုင်း</i></button>
-    </div>
-    <div class="grp">
-      <button data-act="balloon"><em>🎈</em>热气球<i lang="my">မီးပုံးပျံ</i></button>
-      <button data-act="fest"><em>🎆</em>热气球节<i lang="my">မီးပုံးပျံပွဲတော်</i></button>
-      <button data-act="follow"><em>🎥</em>跟随升空<i lang="my">လိုက်ကြည့်</i></button>
-    </div>
-    <div class="grp">
-      <button data-act="sound"><em>🔊</em>环境音<i lang="my">သဘာဝအသံ</i></button>
-      <button data-act="rotate"><em>🔄</em>自动旋转<i lang="my">အလိုအလျောက်လှည့်</i></button>
-      <button data-act="full"><em>⛶</em>全屏展示<i lang="my">မျက်နှာပြင်အပြည့်</i></button>
-      <button data-act="home"><em>🏠</em>默认视角<i lang="my">မူလမြင်ကွင်း</i></button>
+    <div class="day glass">
+      <button data-time="dawn" data-t="清晨">清晨</button><button data-time="day" data-t="白天">白天</button><button data-time="dusk" data-t="日落">日落</button><button data-time="night" data-t="夜晚">夜晚</button>
     </div>
   </nav>
 
   <div class="loading" id="loading">
     <div>
-      <p lang="my">တောင်ကြီးမြို့</p>
+      <b data-t="东枝">东枝</b>
       <div class="bar"><span></span></div>
-      <small>正在搭建沙盘…</small>
+      <small data-t="正在搭建沙盘…">正在搭建沙盘…</small>
     </div>
   </div>
   <noscript>此作品需要启用 JavaScript。</noscript>
+  <script type="module" src="./src/i18n.js"></script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

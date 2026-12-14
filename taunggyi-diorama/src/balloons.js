@@ -178,13 +178,13 @@ function tail(v) {
   }
 }
 export const TYPES = [
-  { k: 'rainbow', zh: '彩条热气球', my: 'ရောင်စုံမီးပုံးပျံ' },
-  { k: 'paper', zh: '传统纸制热气球', my: 'ရိုးရာစက္ကူမီးပုံးပျံ' },
-  { k: 'elephant', zh: '白象热气球', my: 'ဆင်ဖြူတော်မီးပုံးပျံ' },
-  { k: 'gold', zh: '金色灯火热气球', my: 'ရွှေရောင်မီးပုံးပျံ' },
-  { k: 'redwhite', zh: '红白热气球', my: 'အနီအဖြူမီးပုံးပျံ' },
-  { k: 'peacock', zh: '孔雀热气球', my: 'ဒေါင်းမီးပုံးပျံ' },
-  { k: 'sunset', zh: '晚霞热气球', my: 'ဆည်းဆာမီးပုံးပျံ' },
+  { k: 'rainbow', zh: '彩条热气球', en: 'Rainbow balloon', my: 'ရောင်စုံမီးပုံးပျံ' },
+  { k: 'paper', zh: '传统纸制热气球', en: 'Traditional paper balloon', my: 'ရိုးရာစက္ကူမီးပုံးပျံ' },
+  { k: 'elephant', zh: '白象热气球', en: 'White elephant balloon', my: 'ဆင်ဖြူတော်မီးပုံးပျံ' },
+  { k: 'gold', zh: '金色灯火热气球', en: 'Golden lantern balloon', my: 'ရွှေရောင်မီးပုံးပျံ' },
+  { k: 'redwhite', zh: '红白热气球', en: 'Red and white balloon', my: 'အနီအဖြူမီးပုံးပျံ' },
+  { k: 'peacock', zh: '孔雀热气球', en: 'Peacock balloon', my: 'ဒေါင်းမီးပုံးပျံ' },
+  { k: 'sunset', zh: '晚霞热气球', en: 'Sunset balloon', my: 'ဆည်းဆာမီးပုံးပျံ' },
 ];
 const OFFSET = { rainbow: 12, sunset: 12, redwhite: 12, paper: 20, gold: 20, elephant: 0.5, peacock: 1 };
 
