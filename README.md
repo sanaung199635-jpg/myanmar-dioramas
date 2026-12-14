@@ -1,0 +1,28 @@
+# 缅甸微缩沙盘 · Mini Myanmar Dioramas
+
+用 Three.js + WebGL 制作的缅甸 3D 微缩沙盘，全部由代码建模，不使用图片素材或外部模型。
+
+**在线打开：** https://sanaung199635-jpg.github.io/myanmar-dioramas/
+
+| 东枝 · 苏拉穆尼寺 | 仰光大金塔 |
+| --- | --- |
+| [![东枝](./covers/taunggyi.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/taunggyi-diorama/) | [![大金塔](./covers/shwedagon.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/shwedagon-diorama/) |
+| တောင်ကြီးမြို့ · စူဠာမုနိ လောကချမ်းသာဘုရား | ရွှေတိဂုံဘုရား |
+| 256×256 体素高原、白金佛寺、热气球节、三档降雪、雨、雾、四个时段 | 阶梯金塔、环塔佛龛、跪拜信众、三档降雪与融雪、四个时段、中英文介绍 |
+| [说明](./taunggyi-diorama/README.md) | [说明](./shwedagon-diorama/README.md) |
+
+## 本地运行
+
+纯静态文件，无需安装依赖。在仓库根目录运行：
+
+```bash
+python -m http.server 8080
+```
+
+然后打开 http://localhost:8080 。Three.js 等库从 jsDelivr 加载，需要联网。
+
+## 说明
+
+- 建筑为艺术化简化，数量与位置不代表真实布局。
+- 场景中的人物均为虚构角色。
+- 仰光大金塔原先收录在 [pixel-dioramas](https://github.com/sanaung199635-jpg/pixel-dioramas)，这里是加入下雪功能的版本。

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>东枝 · 苏拉穆尼寺 | Mini Myanmar — Taunggyi</title>
+  <meta name="description" content="可交互的 3D 体素微缩沙盘：掸邦高原、白金佛寺、热气球节、昼夜与雨雪云雾。" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-myanmar@5/myanmar-400.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-myanmar@5/myanmar-600.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="stage" aria-label="东枝苏拉穆尼寺 3D 体素沙盘"></canvas>
+
+  <header class="brand">
+    <p class="en">MINI MYANMAR — TAUNGGYI</p>
+    <h1 lang="my">တောင်ကြီးမြို့</h1>
+    <p class="zh">东枝 · 苏拉穆尼寺</p>
+    <p class="my" lang="my">စူဠာမုနိ လောကချမ်းသာဘုရား</p>
+  </header>
+
+  <div class="quality glass" role="group" aria-label="画质">
+    <span id="fps" title="帧率">60</span>
+    <button data-q="low">低</button><button data-q="mid">中</button><button data-q="high">高</button>
+  </div>
+
+  <aside class="info glass" id="info" aria-live="polite" hidden>
+    <button class="x" aria-label="关闭">×</button>
+    <b></b><i lang="my"></i><p></p>
+  </aside>
+  <div class="toast glass" id="toast" role="status"></div>
+
+  <div class="levels glass" id="levels" role="group" aria-label="降雪等级" hidden>
+    <button data-snow="0">关闭<i lang="my">ပိတ်</i></button>
+    <button data-snow="1">小雪<i lang="my">အနည်းငယ်</i></button>
+    <button data-snow="2">中雪<i lang="my">အသင့်အတင့်</i></button>
+    <button data-snow="3">大雪<i lang="my">သည်းထန်</i></button>
+  </div>
+
+  <nav class="dock glass" id="dock" aria-label="控制面板">
+    <div class="grp">
+      <button data-time="dawn"><em>🌤️</em>清晨<i lang="my">အရုဏ်ဦး</i></button>
+      <button data-time="day"><em>☀️</em>白天<i lang="my">နေ့ခင်း</i></button>
+      <button data-time="dusk"><em>🌅</em>日落<i lang="my">နေဝင်ချိန်</i></button>
+      <button data-time="night"><em>🌙</em>夜晚<i lang="my">ညအချိန်</i></button>
+    </div>
+    <div class="grp">
+      <button data-act="snow" aria-haspopup="true"><em>❄️</em>下雪<i lang="my">နှင်းကျ</i></button>
+      <button data-act="rain"><em>🌧️</em>下雨<i lang="my">မိုးရွာ</i></button>
+      <button data-act="mist"><em>🌫️</em>云雾<i lang="my">မြူဆိုင်း</i></button>
+    </div>
+    <div class="grp">
+      <button data-act="balloon"><em>🎈</em>热气球<i lang="my">မီးပုံးပျံ</i></button>
+      <button data-act="fest"><em>🎆</em>热气球节<i lang="my">မီးပုံးပျံပွဲတော်</i></button>
+      <button data-act="follow"><em>🎥</em>跟随升空<i lang="my">လိုက်ကြည့်</i></button>
+    </div>
+    <div class="grp">
+      <button data-act="sound"><em>🔊</em>环境音<i lang="my">သဘာဝအသံ</i></button>
+      <button data-act="rotate"><em>🔄</em>自动旋转<i lang="my">အလိုအလျောက်လှည့်</i></button>
+      <button data-act="full"><em>⛶</em>全屏展示<i lang="my">မျက်နှာပြင်အပြည့်</i></button>
+      <button data-act="home"><em>🏠</em>默认视角<i lang="my">မူလမြင်ကွင်း</i></button>
+    </div>
+  </nav>
+
+  <div class="loading" id="loading">
+    <div>
+      <p lang="my">တောင်ကြီးမြို့</p>
+      <div class="bar"><span></span></div>
+      <small>正在搭建沙盘…</small>
+    </div>
+  </div>
+  <noscript>此作品需要启用 JavaScript。</noscript>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

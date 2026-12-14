@@ -1,0 +1,409 @@
+// Voxel toolkit: palette, editable voxel grid, greedy mesher with baked ambient
+// occlusion, and the shared PBR voxel material (grain, snow, wetness, light pools).
+import * as THREE from 'three';
+
+// ---------------------------------------------------------------- palette
+// m: metalness 0..1 · e: emissive strength 0..1 · g: emissive group · s: how much snow may settle
+export const GLOW = { NONE: 0, LAMP: 1, WINDOW: 2, TEMPLE: 3, BALLOON: 4, FLAME: 5 };
+export const PAL = [null];
+const palKeys = new Map();
+export function pal(hex, o = {}) {
+  const key = hex + JSON.stringify(o);
+  if (palKeys.has(key)) return palKeys.get(key);
+  const n = parseInt(hex.slice(1), 16);
+  PAL.push({ r: n >> 16, g: (n >> 8) & 255, b: n & 255, m: o.m || 0, e: o.e || 0, eg: o.g || 0, s: o.s === undefined ? 1 : o.s });
+  if (PAL.length > 256) throw new Error('voxel palette is full');
+  palKeys.set(key, PAL.length - 1);
+  return PAL.length - 1;
+}
+
+// ---------------------------------------------------------------- deterministic noise
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export function hash2(x, y, s = 0) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 2147483647);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+export function noise2(x, y, s = 0) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  let fx = x - xi, fy = y - yi;
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+  const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
+  return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+}
+export function fbm(x, y, s = 0, oct = 4) {
+  let v = 0, a = 0.5, n = 0;
+  for (let i = 0; i < oct; i++) {
+    v += a * noise2(x, y, s + i * 17);
+    n += a;
+    a *= 0.5;
+    x *= 2.03;
+    y *= 2.03;
+  }
+  return v / n;
+}
+
+// ---------------------------------------------------------------- editable grid
+// Bounds are min-inclusive / max-exclusive. Shapes centred on 0 span [-h, h-1], so
+// quarter-turn symmetry (this.rot) is exact.
+export class Vox {
+  constructor(x0, y0, z0, x1, y1, z1) {
+    Object.assign(this, { x0, y0, z0, x1, y1, z1 });
+    this.nx = x1 - x0 + 2; // one cell of padding on every side
+    this.ny = y1 - y0 + 2;
+    this.nz = z1 - z0 + 2;
+    this.data = new Uint8Array(this.nx * this.ny * this.nz);
+    this.rot = 0;
+  }
+  idx(x, y, z) {
+    return x - this.x0 + 1 + this.nx * (z - this.z0 + 1 + this.nz * (y - this.y0 + 1));
+  }
+  set(x, y, z, c) {
+    if (this.rot) {
+      const a = x, b = z;
+      if (this.rot === 1) (x = -b - 1), (z = a);
+      else if (this.rot === 2) (x = -a - 1), (z = -b - 1);
+      else (x = b), (z = -a - 1);
+    }
+    if (x < this.x0 || y < this.y0 || z < this.z0 || x >= this.x1 || y >= this.y1 || z >= this.z1) return;
+    this.data[this.idx(x, y, z)] = c;
+  }
+  get(x, y, z) {
+    if (x < this.x0 || y < this.y0 || z < this.z0 || x >= this.x1 || y >= this.y1 || z >= this.z1) return 0;
+    return this.data[this.idx(x, y, z)];
+  }
+  /** all corners inclusive */
+  box(x0, y0, z0, x1, y1, z1, c) {
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.set(x, y, z, c);
+  }
+  /** centred square slab, half-size h */
+  sq(h, y0, y1, c, cx = 0, cz = 0) {
+    this.box(cx - h, y0, cz - h, cx + h - 1, y1, cz + h - 1, c);
+  }
+  /** square outline; fn(i, y) may return a colour (or 0 to skip) by position along the edge */
+  edge(h, y0, y1, c, cx = 0, cz = 0) {
+    const f = typeof c === 'function' ? c : () => c;
+    for (let y = y0; y <= y1; y++)
+      for (let i = -h; i < h; i++) {
+        const k = f(i, y);
+        if (!k) continue;
+        this.set(cx + i, y, cz + h - 1, k);
+        this.set(cx + i, y, cz - h, k);
+        this.set(cx + h - 1, y, cz + i, k);
+        this.set(cx - h, y, cz + i, k);
+      }
+  }
+  disc(r, y0, y1, c, cx = 0, cz = 0) {
+    const R = Math.ceil(r);
+    const r2 = r * r;
+    for (let z = -R; z < R; z++)
+      for (let x = -R; x < R; x++)
+        if ((x + 0.5) ** 2 + (z + 0.5) ** 2 <= r2) for (let y = y0; y <= y1; y++) this.set(cx + x, y, cz + z, typeof c === 'function' ? c(x, y, z) : c);
+  }
+  ell(cx, cy, cz, rx, ry, rz, c) {
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
+      for (let z = Math.floor(cz - rz); z <= Math.ceil(cz + rz); z++)
+        for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+          const a = (x + 0.5 - cx) / rx, b = (y + 0.5 - cy) / ry, d = (z + 0.5 - cz) / rz;
+          if (a * a + b * b + d * d <= 1) this.set(x, y, z, typeof c === 'function' ? c(x, y, z, a, b, d) : c);
+        }
+  }
+  /** run fn for the four quarter turns */
+  four(fn) {
+    for (let r = 0; r < 4; r++) {
+      this.rot = r;
+      fn(r);
+    }
+    this.rot = 0;
+  }
+}
+
+// ---------------------------------------------------------------- greedy mesher
+/** Vox -> BufferGeometry. s = world size of one voxel. */
+export function meshVox(v, s = 1, { bottom = true } = {}) {
+  const D = v.data;
+  const dims = [v.nx, v.ny, v.nz];
+  const st = [1, v.nx * v.nz, v.nx];
+  const org = [v.x0, v.y0, v.z0];
+  const top = new Int16Array(v.nx * v.nz).fill(-1);
+  for (let i = 0; i < top.length; i++)
+    for (let y = v.ny - 1; y >= 0; y--)
+      if (D[i + y * st[1]]) {
+        top[i] = y;
+        break;
+      }
+  const pos = [], nor = [], col = [], dat = [], ind = [];
+  let nv = 0;
+  const p3 = [0, 0, 0];
+  for (let d = 0; d < 3; d++) {
+    const u = (d + 1) % 3, w = (d + 2) % 3;
+    const du = dims[u], dw = dims[w];
+    const su = st[u], sw = st[w], sd = st[d];
+    const mask = new Int32Array(du * dw);
+    for (let i = 0; i < dims[d] - 1; i++) {
+      let any = false;
+      for (let b = 0; b < dw; b++) {
+        let p = i * sd + b * sw;
+        for (let a = 0; a < du; a++, p += su) {
+          const A = D[p], B = D[p + sd];
+          let key = 0;
+          if (!A !== !B) {
+            const neg = !A;
+            if (!(neg && d === 1 && !bottom)) {
+              const q = neg ? p : p + sd; // empty cell in front of the face
+              const s0 = D[q - su] ? 1 : 0, s1 = D[q + su] ? 1 : 0, t0 = D[q - sw] ? 1 : 0, t1 = D[q + sw] ? 1 : 0;
+              const a00 = s0 && t0 ? 0 : 3 - s0 - t0 - (D[q - su - sw] ? 1 : 0);
+              const a10 = s1 && t0 ? 0 : 3 - s1 - t0 - (D[q + su - sw] ? 1 : 0);
+              const a01 = s0 && t1 ? 0 : 3 - s0 - t1 - (D[q - su + sw] ? 1 : 0);
+              const a11 = s1 && t1 ? 0 : 3 - s1 - t1 - (D[q + su + sw] ? 1 : 0);
+              let flag = 0;
+              const cell = neg ? p + sd : p;
+              const cy = (cell / st[1]) | 0;
+              if (cy === top[cell - cy * st[1]]) flag = d === 1 ? (neg ? 0 : 1) : 2;
+              key = (neg ? B : A) | (a00 << 8) | (a10 << 10) | (a11 << 12) | (a01 << 14) | (flag << 16) | (1 << 18) | (neg ? 1 << 19 : 0);
+              any = true;
+            }
+          }
+          mask[a + b * du] = key;
+        }
+      }
+      if (!any) continue;
+      for (let b = 0; b < dw; b++)
+        for (let a = 0; a < du; ) {
+          const k = mask[a + b * du];
+          if (!k) {
+            a++;
+            continue;
+          }
+          const a00 = (k >> 8) & 3, a10 = (k >> 10) & 3, a11 = (k >> 12) & 3, a01 = (k >> 14) & 3;
+          let W = 1, H = 1;
+          if (a00 === a10 && a01 === a11) while (a + W < du && mask[a + W + b * du] === k) W++;
+          if (a00 === a01 && a10 === a11)
+            grow: while (b + H < dw) {
+              for (let m = 0; m < W; m++) if (mask[a + m + (b + H) * du] !== k) break grow;
+              H++;
+            }
+          for (let n = 0; n < H; n++) for (let m = 0; m < W; m++) mask[a + m + (b + n) * du] = 0;
+          const neg = (k >> 19) & 1;
+          const flag = (k >> 16) & 3;
+          const P = PAL[k & 255];
+          const aos = [a00, a10, a11, a01];
+          for (let c = 0; c < 4; c++) {
+            p3[d] = (i + org[d]) * s;
+            p3[u] = (a - 1 + org[u] + (c === 1 || c === 2 ? W : 0)) * s;
+            p3[w] = (b - 1 + org[w] + (c >= 2 ? H : 0)) * s;
+            pos.push(p3[0], p3[1], p3[2]);
+            nor.push(d === 0 ? (neg ? -127 : 127) : 0, d === 1 ? (neg ? -127 : 127) : 0, d === 2 ? (neg ? -127 : 127) : 0);
+            col.push(P.r, P.g, P.b, aos[c] * 85);
+            dat.push(P.m * 255, P.e * 255, P.eg * 32, flag ? P.s * (flag === 1 ? 255 : 160) : 0);
+          }
+          const diag = a00 + a11 >= a10 + a01 ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0];
+          for (let c = 0; c < 6; c++) ind.push(nv + diag[neg ? 5 - c : c]);
+          nv += 4;
+          a += W;
+        }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 3, true));
+  g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(col), 4, true));
+  g.setAttribute('aData', new THREE.BufferAttribute(new Uint8Array(dat), 4, true));
+  g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(ind, 1) : new THREE.Uint16BufferAttribute(ind, 1));
+  g.computeBoundingSphere();
+  g.computeBoundingBox();
+  return g;
+}
+
+/** a plain unit box carrying the voxel attributes, for instanced box actors */
+export function unitBox(snow = 1) {
+  const g = new THREE.BoxGeometry(1, 1, 1);
+  const n = g.attributes.position.count;
+  const c = new Uint8Array(n * 4).fill(255);
+  const d = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) d[i * 4 + 3] = snow * 255;
+  g.setAttribute('aCol', new THREE.BufferAttribute(c, 4, true));
+  g.setAttribute('aData', new THREE.BufferAttribute(d, 4, true));
+  g.deleteAttribute('uv');
+  return g;
+}
+
+// ---------------------------------------------------------------- shared material
+export const LIGHT_RANGE = 300; // world width covered by the top-down light map
+export const G = {
+  uTime: { value: 0 },
+  uSnow: { value: 0 },
+  uWet: { value: 0 },
+  uE: { value: new Float32Array(8) },
+  uLight: { value: null }, // rgb: warm light pools, a: soft balloon shadows
+  uGround: { value: null }, // ground height / 256
+  uLampPow: { value: 0 },
+  uFlood: { value: 0 },
+  uWind: { value: new THREE.Vector2(1, 0.3) },
+  uGrain: { value: 1 },
+};
+
+const VERT_HEAD = /* glsl */ `
+attribute vec4 aCol;
+attribute vec4 aData;
+uniform float uTime;
+uniform float uSnow;
+uniform vec2 uWind;
+varying vec4 vCol;
+varying vec4 vDat;
+varying vec3 vLoc;
+varying vec3 vLocN;
+varying vec3 vWPos;
+varying vec3 vWN;
+`;
+const VERT_BODY = /* glsl */ `
+#include <begin_vertex>
+vLoc = position;
+vLocN = normal;
+vCol = aCol;
+vDat = aData;
+{
+  mat4 mm = modelMatrix;
+  #ifdef USE_INSTANCING
+    mm = modelMatrix * instanceMatrix;
+  #endif
+  #ifdef SWAY
+    vec3 ip = mm[3].xyz;
+    float k = position.y * position.y * 0.0011;
+    float ph = uTime * 1.3 + ip.x * 0.09 + ip.z * 0.07;
+    transformed.xz += (uWind * (0.5 + 0.5 * sin(ph)) + vec2(sin(ph * 1.7), cos(ph * 1.3)) * 0.25) * k;
+  #endif
+  #ifdef FLAG
+    float fx = position.x;
+    transformed.z += sin(uTime * 5.0 - fx * 1.5 + mm[3].x * 0.7 + mm[3].z) * 0.16 * fx;
+    transformed.y += sin(uTime * 3.1 - fx * 1.1 + mm[3].z * 0.4) * 0.05 * fx;
+  #endif
+  #ifdef MOUND
+    transformed.y *= smoothstep(0.3, 1.0, uSnow);
+    transformed.xz *= smoothstep(0.25, 0.8, uSnow);
+  #endif
+  vWPos = (mm * vec4(transformed, 1.0)).xyz;
+  vWN = normalize(mat3(mm) * normal);
+}
+`;
+const FRAG_HEAD = /* glsl */ `
+uniform float uTime, uSnow, uWet, uLampPow, uFlood, uVox, uGlow, uGrain;
+uniform float uE[8];
+uniform sampler2D uLight;
+uniform sampler2D uGround;
+varying vec4 vCol;
+varying vec4 vDat;
+varying vec3 vLoc;
+varying vec3 vLocN;
+varying vec3 vWPos;
+varying vec3 vWN;
+float vxH(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float vxN(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(vxH(vec3(i, 1.0)), vxH(vec3(i + vec2(1.0, 0.0), 1.0)), f.x),
+             mix(vxH(vec3(i + vec2(0.0, 1.0), 1.0)), vxH(vec3(i + 1.0, 1.0)), f.x), f.y);
+}
+float gMetal, gRough, gSnow;
+vec3 gEmis;
+`;
+const FRAG_COLOR = /* glsl */ `
+#include <color_fragment>
+{
+  vec3 base = vCol.rgb * vCol.rgb * (vCol.rgb * 0.305306 + 0.682171) + vCol.rgb * 0.012523;
+  #ifdef USE_COLOR
+    base *= vColor.rgb; // per-instance tint
+  #endif
+  vec3 lp = vLoc / uVox;
+  vec3 cell = floor(lp - vLocN * 0.5 + 0.001);
+  float px = max(length(fwidth(lp)), 1e-4);
+  float grain = vxH(cell + 7.0);
+  float fine = clamp(1.4 - px * 0.75, 0.25, 1.0);
+  base *= 1.0 + (grain - 0.5) * 0.17 * uGrain * fine;
+  // hairline bevel between voxels, only once they are large enough on screen
+  vec3 f = abs(fract(lp) - 0.5) * (1.0 - step(0.5, abs(vLocN)));
+  float line = smoothstep(0.5 - px * 0.9, 0.5, max(f.x, max(f.y, f.z)));
+  base *= 1.0 - line * 0.13 * uGrain * clamp(1.0 - px * 3.2, 0.0, 1.0);
+
+  gMetal = vDat.x;
+  gRough = mix(0.86, 0.33 + grain * 0.12, gMetal);
+
+  // snow settles voxel by voxel: patchy at first, then everywhere the sky can see
+  float up = step(0.5, vWN.y);
+  float n = vxN(vWPos.xz * 0.085) * 0.55 + grain * 0.4;
+  float amt = uSnow * 1.12;
+  float cov = up * step(0.02, vDat.w) * smoothstep(n - 0.06, n + 0.1, amt);
+  float side = (1.0 - up) * step(0.02, vDat.w) * step(abs(vWN.y), 0.5) * smoothstep(grain * 0.5 + 0.42, grain * 0.5 + 0.6, amt) * 0.72;
+  gSnow = max(cov, side) * min(1.0, vDat.w * 1.6) * step(0.004, uSnow);
+  gSnow *= mix(1.0, 0.34, gMetal);
+  vec3 snowCol = mix(vec3(0.80, 0.88, 0.98), vec3(0.94, 0.97, 1.0), grain);
+  base = mix(base, snowCol, gSnow);
+  gMetal *= 1.0 - gSnow;
+  gRough = mix(gRough, 0.62, gSnow);
+
+  // rain darkens and polishes
+  float wet = uWet * (1.0 - gSnow);
+  base *= 1.0 - wet * 0.3 * (1.0 - gMetal);
+  gRough = mix(gRough, mix(0.5, 0.16 + grain * 0.14, up), wet * 0.85);
+
+  float ao = vCol.a;
+  base *= mix(0.42, 1.0, ao);
+
+  vec2 luv = vWPos.xz / ${LIGHT_RANGE.toFixed(1)} + 0.5;
+  vec4 lm = texture2D(uLight, luv);
+  base *= 1.0 - min(lm.a, 0.5);
+  float gy = texture2D(uGround, (vWPos.xz + 128.0) / 256.0).r * 256.0;
+  float near = 1.0 - smoothstep(3.0, 15.0, vWPos.y - gy);
+  gEmis = base * lm.rgb * near * uLampPow * (0.75 + 0.35 * up) * (1.0 + gSnow * 0.35);
+
+  int eg = int(vDat.z * 255.0 / 32.0 + 0.5);
+  float ev = vDat.y * uE[eg];
+  #ifdef BALLOON
+    if (eg == 4) ev = vDat.y * uGlow * mix(1.6, 0.8, clamp(vLoc.y / 17.0, 0.0, 1.0)) * (0.92 + 0.08 * sin(uTime * 7.0 + vLoc.y));
+  #endif
+  vec3 warm = eg == 4 ? mix(base, vec3(1.0, 0.62, 0.22), 0.22) : base;
+  gEmis += warm * ev * (1.0 - gSnow * 0.7) * mix(0.6, 1.0, ao);
+  #ifdef FLOOD
+    float fy = vWPos.y - 47.0;
+    float wash = exp(-max(fy, 0.0) / 26.0) * 0.6 + exp(-pow((fy - 48.0) / 24.0, 2.0)) * 0.85;
+    wash *= smoothstep(64.0, 46.0, length(vWPos.xz - vec2(0.0, -24.0))) * step(-4.5, fy);
+    gEmis += base * vec3(1.0, 0.78, 0.5) * uFlood * wash * (1.0 - abs(vWN.y) * 0.55) * mix(0.85, 1.25, vDat.x) * ao;
+  #endif
+  diffuseColor.rgb = diffuse * base;
+}
+`;
+
+/** MeshStandardMaterial taught to read voxel attributes. flags: SWAY, FLAG, FLOOD, BALLOON */
+export function voxMat(vox, flags = [], params = {}) {
+  const m = new THREE.MeshStandardMaterial({ envMapIntensity: 1, ...params });
+  const own = { uVox: { value: vox }, uGlow: { value: 0 } };
+  m.userData.u = own;
+  m.defines = { ...(m.defines || {}) };
+  for (const f of flags) m.defines[f] = 1;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, G, own);
+    sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <begin_vertex>', VERT_BODY);
+    sh.fragmentShader =
+      FRAG_HEAD +
+      sh.fragmentShader
+        .replace('#include <color_fragment>', FRAG_COLOR)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMetal;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gEmis * diffuse;');
+  };
+  m.customProgramCacheKey = () => 'vox|' + flags.join(',');
+  return m;
+}

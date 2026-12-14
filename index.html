@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini Myanmar · 缅甸微缩沙盘</title>
+  <meta name="description" content="用 Three.js 制作的缅甸 3D 微缩沙盘：东枝苏拉穆尼寺与仰光大金塔，可旋转、可下雪。" />
+  <style>
+    :root { --ink: #2f2a22; --muted: #857d70; --line: #ece7dd; --chip: #f5efe2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #fff; color: var(--ink); font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans Myanmar", "Myanmar Text", system-ui, sans-serif; display: grid; place-items: center; padding: 48px 16px; }
+    main { width: 100%; max-width: 1040px; }
+    h1 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 36px); font-weight: 600; letter-spacing: 0.04em; }
+    h1 small { font-size: 0.6em; font-weight: 400; color: #a87f2c; margin-left: 8px; white-space: nowrap; }
+    p.lead { margin: 0 0 32px; color: var(--muted); font-size: 14px; line-height: 1.8; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+    a.card { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; text-decoration: none; color: inherit; transition: transform 0.25s, box-shadow 0.25s; }
+    a.card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(70, 52, 18, 0.12); }
+    a.card:focus-visible { outline: 3px solid #d9a23c; outline-offset: 3px; }
+    .card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+    .text { padding: 18px 22px 22px; }
+    .card h2 { margin: 0; font-size: 19px; font-weight: 600; }
+    .my { margin: 2px 0 8px; font-size: 13px; line-height: 1.9; color: #a87f2c; }
+    .card p { margin: 0 0 16px; font-size: 13px; line-height: 1.75; color: #6b6458; }
+    .go { display: inline-block; font-size: 12px; padding: 6px 14px; border-radius: 999px; background: var(--chip); }
+    footer { margin-top: 32px; font-size: 12px; color: var(--muted); }
+    footer a { color: inherit; }
+    @media (prefers-reduced-motion: reduce) { a.card { transition: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>缅甸微缩沙盘<small lang="my">မြန်မာ</small></h1>
+    <p class="lead">两座用 Three.js 程序化建模的 3D 微缩佛寺。都可以旋转、缩放、切换昼夜，也都会下雪积雪。</p>
+    <div class="grid">
+      <a class="card" href="./taunggyi-diorama/">
+        <img src="./covers/taunggyi.jpg" width="1280" height="720" alt="日落时分的东枝苏拉穆尼寺体素沙盘，热气球环绕山顶佛寺" />
+        <div class="text">
+          <h2>东枝 · 苏拉穆尼寺</h2>
+          <div class="my" lang="my">တောင်ကြီးမြို့ · စူဠာမုနိ လောကချမ်းသာဘုရား</div>
+          <p>掸邦高原上的白金佛寺与热气球节：昼夜、下雪、下雨、云雾、烟花，可跟随热气球升空。</p>
+          <span class="go">打开 ▶</span>
+        </div>
+      </a>
+      <a class="card" href="./shwedagon-diorama/">
+        <img src="./covers/shwedagon.jpg" width="1280" height="720" alt="夜里下着大雪的仰光大金塔像素沙盘" />
+        <div class="text">
+          <h2>仰光大金塔</h2>
+          <div class="my" lang="my">ရွှေတိဂုံဘုရား</div>
+          <p>阶梯金塔、环塔佛龛与跪拜信众：三档降雪、积雪与融雪，点击人物和建筑查看中英文介绍。</p>
+          <span class="go">打开 ▶</span>
+        </div>
+      </a>
+    </div>
+    <footer>源码：<a href="https://github.com/sanaung199635-jpg/myanmar-dioramas">github.com/sanaung199635-jpg/myanmar-dioramas</a> · 建筑为艺术化简化，人物均为虚构角色</footer>
+  </main>
+</body>
+</html>
