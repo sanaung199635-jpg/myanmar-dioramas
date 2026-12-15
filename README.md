@@ -4,12 +4,12 @@
 
 **在线打开：** https://sanaung199635-jpg.github.io/myanmar-dioramas/
 
-| 内比都 · 白色大佛 | 腊戍 · 曼苏寺 | 曼德勒 · 皇宫 | 蒲甘 · 阿南达寺 | 东枝 · 苏拉穆尼寺 | 仰光大金塔 |
-| --- | --- | --- | --- | --- | --- |
-| [![内比都](./covers/naypyidaw.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/naypyidaw-diorama/) | [![腊戍](./covers/lashio.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/lashio-diorama/) | [![曼德勒](./covers/mandalay.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/mandalay-diorama/) | [![蒲甘](./covers/bagan.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/bagan-diorama/) | [![东枝](./covers/taunggyi.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/taunggyi-diorama/) | [![大金塔](./covers/shwedagon.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/shwedagon-diorama/) |
-| နေပြည်တော် · မာရဝိဇယဗုဒ္ဓရုပ်ပွားတော်မြတ်ကြီး | လားရှိုးမြို့ · မန်ဆူရှမ်းကျောင်း | မန္တလေးမြို့ · မန္တလေးနန်းတော် | ပုဂံ · အာနန္ဒာဘုရား | တောင်ကြီးမြို့ · စူဠာမုနိ လောကချမ်းသာဘုရား | ရွှေတိဂုံဘုရား |
-| 白色大理石坐佛、720 座可点击佛塔、莲花湖、献花点灯、千灯夜景、四级降雪、六种冥想、60 秒电影、GLB 导出 | 云端山寺、三级瀑布、四种云雾模式、四级降雪、萤火虫、冥想模式、一分钟电影、GLB 导出 | 七重尖顶皇宫、十二座可开关城门、实时倒影护城河、雨雪雷雾、皇家庆典、60 秒电影、GLB 导出 | 320×320 体素平原、五座名塔、热气球群、24 小时昼夜、八种天气、电影镜头、GLB 导出 | 256×256 体素高原、白金佛寺、热气球节、三档降雪、雨、雾、四个时段 | 阶梯金塔、环塔佛龛、跪拜信众、三档降雪与融雪、四个时段、中英文介绍 |
-| [说明](./naypyidaw-diorama/README.md) | [说明](./lashio-diorama/README.md) | [说明](./mandalay-diorama/README.md) | [说明](./bagan-diorama/README.md) | [说明](./taunggyi-diorama/README.md) | [说明](./shwedagon-diorama/README.md) |
+| 丹老 · 翡翠群岛 | 内比都 · 白色大佛 | 腊戍 · 曼苏寺 | 曼德勒 · 皇宫 | 蒲甘 · 阿南达寺 | 东枝 · 苏拉穆尼寺 | 仰光大金塔 |
+| --- | --- | --- | --- | --- | --- | --- |
+| [![丹老](./covers/myeik.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/myeik-diorama/) | [![内比都](./covers/naypyidaw.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/naypyidaw-diorama/) | [![腊戍](./covers/lashio.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/lashio-diorama/) | [![曼德勒](./covers/mandalay.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/mandalay-diorama/) | [![蒲甘](./covers/bagan.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/bagan-diorama/) | [![东枝](./covers/taunggyi.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/taunggyi-diorama/) | [![大金塔](./covers/shwedagon.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/shwedagon-diorama/) |
+| မြိတ်မြို့ · မြိတ်ကျွန်းစု | နေပြည်တော် · မာရဝိဇယဗုဒ္ဓရုပ်ပွားတော်မြတ်ကြီး | လားရှိုးမြို့ · မန်ဆူရှမ်းကျောင်း | မန္တလေးမြို့ · မန္တလေးနန်းတော် | ပုဂံ · အာနန္ဒာဘုရား | တောင်ကြီးမြို့ · စူဠာမုနိ လောကချမ်းသာဘုရား | ရွှေတိဂုံဘုရား |
+| 五岛渔港与灯塔、珊瑚礁与 20 种海洋生物、26 艘船可驾驶跟随、潜水与珍珠收藏、潮汐、九种天气与降雪、荧光海、90 秒电影、GLB 导出 | 白色大理石坐佛、720 座可点击佛塔、莲花湖、献花点灯、千灯夜景、四级降雪、六种冥想、60 秒电影、GLB 导出 | 云端山寺、三级瀑布、四种云雾模式、四级降雪、萤火虫、冥想模式、一分钟电影、GLB 导出 | 七重尖顶皇宫、十二座可开关城门、实时倒影护城河、雨雪雷雾、皇家庆典、60 秒电影、GLB 导出 | 320×320 体素平原、五座名塔、热气球群、24 小时昼夜、八种天气、电影镜头、GLB 导出 | 256×256 体素高原、白金佛寺、热气球节、三档降雪、雨、雾、四个时段 | 阶梯金塔、环塔佛龛、跪拜信众、三档降雪与融雪、四个时段、中英文介绍 |
+| [说明](./myeik-diorama/README.md) | [说明](./naypyidaw-diorama/README.md) | [说明](./lashio-diorama/README.md) | [说明](./mandalay-diorama/README.md) | [说明](./bagan-diorama/README.md) | [说明](./taunggyi-diorama/README.md) | [说明](./shwedagon-diorama/README.md) |
 
 ## 本地运行
 
