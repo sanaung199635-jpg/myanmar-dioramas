@@ -38,25 +38,62 @@ export function glide(cur, to, k) {
     else cur[key] += (to[key] - cur[key]) * k;
   }
 }
+// the 24-hour cycle: the four looks above, plus blends between them, keyed by hour
+const mixT = (a, b, k) => {
+  const o = {};
+  for (const key in a) o[key] = a[key].isColor ? a[key].clone().lerp(b[key], k) : a[key] + (b[key] - a[key]) * k;
+  return o;
+};
+for (const [k, v] of Object.entries({ dawn: 0.5, day: 0.8, dusk: 0.56, night: 0.6 })) TIMES[k].sy = v;
+const KEYS = [
+  [0, TIMES.night],
+  [4.4, mixT(TIMES.night, TIMES.dawn, 0.14)],
+  [5.5, mixT(TIMES.night, TIMES.dawn, 0.6)],
+  [6.4, TIMES.dawn],
+  [8.6, mixT(TIMES.dawn, TIMES.day, 0.62)],
+  [11.2, TIMES.day],
+  [15.2, mixT(TIMES.day, TIMES.dusk, 0.3)],
+  [17.5, TIMES.dusk],
+  [18.5, mixT(TIMES.dusk, TIMES.night, 0.55)],
+  [19.6, TIMES.night],
+  [24, TIMES.night],
+];
+/** the look at an hour (0-24), written into out */
+export function stateAt(hour, out) {
+  const h = ((hour % 24) + 24) % 24;
+  let i = 0;
+  while (KEYS[i + 1][0] <= h && i < KEYS.length - 2) i++;
+  const [ha, A] = KEYS[i], [hb, B] = KEYS[i + 1];
+  let k = (h - ha) / (hb - ha);
+  k = k * k * (3 - 2 * k);
+  for (const key in A) {
+    if (A[key].isColor) out[key].copy(A[key]).lerp(B[key], k);
+    else out[key] = A[key] + (B[key] - A[key]) * k;
+  }
+  return out;
+}
+export const newState = () => cloneTime(KEYS[0][1]);
+
 export const sunDir = (az, el, out) => out.set(Math.sin(az * deg) * Math.cos(el * deg), Math.sin(el * deg), Math.cos(az * deg) * Math.cos(el * deg));
 
 export function buildSky(scene) {
   const u = {
     uTop: { value: c('#000') }, uMid: { value: c('#000') }, uBot: { value: c('#000') }, uCloud: { value: c('#fff') }, uGrey: { value: c('#8794a6') }, uFlash: { value: c('#000') },
-    uStars: { value: 0 }, uMoon: { value: 0 }, uDisc: { value: 0 }, uOver: { value: 0 }, uTime: { value: 0 }, uAz: { value: 0 }, uSx: { value: 0.16 }, uRes: { value: new THREE.Vector2(1, 1) },
+    uStars: { value: 0 }, uMoon: { value: 0 }, uDisc: { value: 0 }, uOver: { value: 0 }, uTime: { value: 0 }, uAz: { value: 0 }, uSx: { value: 0.16 }, uSy: { value: 0.6 }, uBow: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) },
   };
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
       uniforms: u, depthTest: false, depthWrite: false,
-      vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+      vertexShader: 'varying vec2 vUv0; void main(){ vUv0 = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
       fragmentShader: /* glsl */ `
-        varying vec2 vU;
-        uniform vec3 uTop, uMid, uBot, uCloud, uGrey, uFlash; uniform float uStars, uMoon, uDisc, uOver, uTime, uAz, uSx; uniform vec2 uRes;
+        varying vec2 vUv0;
+        uniform vec3 uTop, uMid, uBot, uCloud, uGrey, uFlash; uniform float uStars, uMoon, uDisc, uOver, uTime, uAz, uSx, uSy, uBow; uniform vec2 uRes; uniform vec4 uTile;
         float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         float fb(vec2 p){ return n(p)*.5 + n(p*2.03)*.27 + n(p*4.1)*.15 + n(p*8.3)*.08; }
         void main(){
+          vec2 vU = uTile.xy + vUv0 * uTile.zw;                // a tile of a larger picture when saving big images
           float asp = uRes.x / uRes.y;
           float disc = min(1.0, 0.35 + asp * 0.55);             // smaller sun and moon on phones
           vec2 cell = vec2(uRes.y / 190.0);                    // pixel-art grid
@@ -66,7 +103,7 @@ export function buildSky(scene) {
           col = mix(col, uTop, smoothstep(0.4, 1.0, y));
           vec2 p = vec2(q.x * asp + uAz * 0.6, q.y);
           // soft glow and disc of the low sun
-          vec2 sp = vec2(uSx * asp, 0.6);
+          vec2 sp = vec2(uSx * asp, uSy);
           float sd = length(vec2(q.x * asp, q.y) - sp);
           col += uBot * uDisc * (0.5 * exp(-sd * 3.2));
           col = mix(col, vec3(2.2, 1.55, 0.95), uDisc * step(sd, 0.046 * disc) * (1.0 - uOver));
@@ -92,6 +129,14 @@ export function buildSky(scene) {
           vec3 moon = vec3(1.12, 1.1, 0.98) * (1.0 - 0.24 * min(cr, 1.0)) * (0.85 + 0.15 * smoothstep(0.06, -0.05, mv.x + mv.y));
           col += vec3(0.16, 0.22, 0.4) * uMoon * exp(-md * 6.0) * (1.0 - uOver * 0.6);
           col = mix(col, moon, step(md, 0.05) * uMoon * (1.0 - uOver * 0.8));
+          // rainbow opposite the sun, in chunky pixel bands
+          float rr = length(vec2((q.x - (1.0 - uSx)) * asp, q.y + 0.32)) / max(0.9, asp * 0.62);
+          float rk = (rr - 0.86) / 0.11;
+          if (uBow > 0.001 && rk > 0.0 && rk < 1.0) {
+            float hk = floor(rk * 7.0) / 6.0;
+            vec3 rb = clamp(abs(mod(hk * 4.6 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+            col = mix(col, rb * 1.15 + col * 0.3, uBow * 0.5 * smoothstep(0.0, 0.35, q.y) * (1.0 - uOver * 0.7));
+          }
           // overcast: blue-grey wash that keeps the time of day's brightness
           float lum = dot(col, vec3(0.3, 0.55, 0.15));
           vec3 grey = uGrey * (0.3 + lum * 0.95) * (0.9 + 0.2 * fb(p * 2.5 + uTime * 0.01));

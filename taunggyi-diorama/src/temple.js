@@ -546,7 +546,7 @@ export function buildTemple(scene) {
   const sv = new Vox(-14, 0, -14, 14, 66, 14);
   sv.sq(12, 0, 1, C.shade);
   satellite(sv, 0, 0, 2, true);
-  put(meshVox(sv, 0.5), mat.clone(), SHRINE.x, SHRINE.h, SHRINE.z).material = plain;
+  const shrine = put(meshVox(sv, 0.5), plain, SHRINE.x, SHRINE.h, SHRINE.z);
 
   // incense burners in front of the entrance
   const censers = [[-8.4, 48, 18.5], [8.4, 48, 18.5]];
@@ -554,5 +554,5 @@ export function buildTemple(scene) {
   const cm = voxMat(0.3);
   for (const [x, y, z] of censers) put(cg, cm, x, y, z);
 
-  return { temple, stairs, gate, censers: censers.map(([x, y, z]) => [x, y + 4.4, z]), peak: TEMPLE.hill + 88 };
+  return { temple, stairs, gate, lions, shrine, censers: censers.map(([x, y, z]) => [x, y + 4.4, z]), peak: TEMPLE.hill + 88 };
 }

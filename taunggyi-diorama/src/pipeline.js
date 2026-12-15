@@ -141,7 +141,8 @@ export class Pipeline {
     if (this.q.ao) {
       const u = this.mAO.uniforms, b = this.mBlur.uniforms;
       u.tD.value = this.rt.depthTexture;
-      u.uSize.value.set((c.right - c.left) / c.zoom, (c.top - c.bottom) / c.zoom);
+      const v = c.view && c.view.enabled ? c.view : null; // a tile of a bigger picture
+      u.uSize.value.set(((c.right - c.left) / c.zoom) * (v ? v.width / v.fullWidth : 1), ((c.top - c.bottom) / c.zoom) * (v ? v.height / v.fullHeight : 1));
       u.uTexel.value.set(1 / this.W, 1 / this.H);
       u.uRange.value = b.uRange.value = c.far - c.near;
       this.pass(this.mAO, this.rtA);

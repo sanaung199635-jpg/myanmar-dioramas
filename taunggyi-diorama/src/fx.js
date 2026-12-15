@@ -281,7 +281,7 @@ export class Fx {
     s.c.set(color.r, color.g, color.b, power);
   }
 
-  /** st: { snow, rain, mist, wind, tint, mistCol, flies, lanterns } */
+  /** st: { snow, rain, mist, cloud, wind, tint, mistCol, flies, lanterns } */
   update(dt, st, lm) {
     COMMON.uFall.value += dt;
     COMMON.uDrift.value.x += G.uWind.value.x * dt * 4.2;
@@ -304,7 +304,7 @@ export class Fx {
     this.sheets.forEach((s, i) => (s.visible = st.mist > 0.02 && (this.density > 0.6 || i % 2 === 0)));
     const time = G.uTime.value;
     for (const c of this.clouds) {
-      const want = st.mist > c.need ? 1 : 0;
+      const want = Math.max(st.mist, st.cloud || 0) > c.need ? 1 : 0;
       c.k += (want - c.k) * Math.min(1, dt * 0.45);
       c.a += c.w * dt * (0.5 + st.wind * 0.6);
       c.m.visible = c.k > 0.03;
