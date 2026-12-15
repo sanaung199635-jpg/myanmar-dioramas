@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>密支那 · 双江交汇之城 | Mini Myanmar — Myitkyina</title>
+  <meta name="description" content="可交互的 3D 体素微缩沙盘：缅甸克钦邦密支那，迈立开江与恩梅开江交汇成伊洛瓦底江，目瑙纵歌、翡翠市场、克钦村寨、雪山云海、火车、河灯与雪。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💚</text></svg>" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-myanmar@5/myanmar-400.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-myanmar@5/myanmar-600.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="./style.css?v=90c3426f" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+        "./src/animals.js": "./src/animals.js?v=90c3426f",
+        "./src/audio.js": "./src/audio.js?v=90c3426f",
+        "./src/build.js": "./src/build.js?v=90c3426f",
+        "./src/camera.js": "./src/camera.js?v=90c3426f",
+        "./src/cards.js": "./src/cards.js?v=90c3426f",
+        "./src/export.js": "./src/export.js?v=90c3426f",
+        "./src/fx.js": "./src/fx.js?v=90c3426f",
+        "./src/i18n.js": "./src/i18n.js?v=90c3426f",
+        "./src/jade.js": "./src/jade.js?v=90c3426f",
+        "./src/kit.js": "./src/kit.js?v=90c3426f",
+        "./src/lanterns.js": "./src/lanterns.js?v=90c3426f",
+        "./src/layout.js": "./src/layout.js?v=90c3426f",
+        "./src/lightmap.js": "./src/lightmap.js?v=90c3426f",
+        "./src/main.js": "./src/main.js?v=90c3426f",
+        "./src/nature.js": "./src/nature.js?v=90c3426f",
+        "./src/noise.js": "./src/noise.js?v=90c3426f",
+        "./src/people.js": "./src/people.js?v=90c3426f",
+        "./src/pipeline.js": "./src/pipeline.js?v=90c3426f",
+        "./src/river.js": "./src/river.js?v=90c3426f",
+        "./src/sky.js": "./src/sky.js?v=90c3426f",
+        "./src/terrain.js": "./src/terrain.js?v=90c3426f",
+        "./src/town.js": "./src/town.js?v=90c3426f",
+        "./src/traffic.js": "./src/traffic.js?v=90c3426f",
+        "./src/voxel.js": "./src/voxel.js?v=90c3426f"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="stage" tabindex="0"></canvas>
+
+  <div class="brand">
+    <i class="spire" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M4 3.5c0 5.5 8 5 8 10.5v6.5M20 3.5c0 5.5-8 5-8 10.5"/></svg></i>
+    <span><small data-t="缅甸微缩景观 · 密支那">缅甸微缩景观 · 密支那</small><b data-t="双江交汇 · 翡翠之乡">双江交汇 · 翡翠之乡</b></span>
+  </div>
+
+  <div class="top">
+    <button class="lang glass" id="lang">EN</button>
+    <div class="quality glass" role="group">
+      <span id="fps">60</span>
+      <button data-q="low" data-t="低">低</button><button data-q="mid" data-t="中">中</button><button data-q="high" data-t="高">高</button><button data-q="ultra" data-t="极致">极致</button>
+    </div>
+    <button class="hide glass" id="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <button class="show glass" id="show"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+
+  <aside class="info glass carved" id="info" aria-live="polite" hidden>
+    <button class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <b></b><p></p>
+    <button class="do" id="infoDo" hidden></button>
+  </aside>
+  <div class="toast glass" id="toast" role="status"></div>
+  <div class="wishtag" id="wishTag" hidden></div>
+  <button class="leave glass" id="leave" hidden></button>
+  <div class="pad" id="pad" hidden>
+    <div class="stick" id="stick"><i></i></div>
+  </div>
+
+  <section class="pop glass carved" id="pop-weather" hidden>
+    <h2 data-t="天气">天气</h2>
+    <div class="chips three">
+      <button data-wx="sun" data-t="晴天">晴天</button>
+      <button data-wx="cloud" data-t="多云">多云</button>
+      <button data-wx="fog" data-t="山雾">山雾</button>
+      <button data-wx="rain" data-t="小雨">小雨</button>
+      <button data-wx="storm" data-t="雷雨">雷雨</button>
+      <button data-wx="snow" data-t="下雪">下雪</button>
+      <button data-wx="cloudsea" data-t="云海">云海</button>
+      <button data-wx="bow" data-t="彩虹">彩虹</button>
+      <button data-wx="gust" data-t="山风">山风</button>
+    </div>
+    <label class="slide"><span data-t="风力">风力</span><input type="range" id="wind" min="0" max="100" value="30" /><output></output></label>
+  </section>
+  <section class="pop glass carved" id="pop-snow" hidden>
+    <h2 data-t="下雪">下雪</h2>
+    <div class="chips four">
+      <button data-snow="0" data-t="停雪">停雪</button>
+      <button data-snow="1" data-t="小雪">小雪</button>
+      <button data-snow="2" data-t="中雪">中雪</button>
+      <button data-snow="3" data-t="暴雪">暴雪</button>
+    </div>
+    <p class="label" data-t="积雪区域">积雪区域</p>
+    <div class="chips three">
+      <button data-zone="m" data-t="雪山">雪山</button>
+      <button data-zone="f" data-t="森林">森林</button>
+      <button data-zone="c" data-t="城市">城市</button>
+    </div>
+    <label class="slide"><span data-t="降雪密度">降雪密度</span><input type="range" id="flakes" min="0" max="100" value="60" /><output></output></label>
+    <label class="slide"><span data-t="积雪厚度">积雪厚度</span><input type="range" id="depth" min="0" max="100" value="60" /><output></output></label>
+    <label class="slide"><span data-t="风力">风力</span><input type="range" id="wind2" min="0" max="100" value="30" /><output></output></label>
+    <p class="hint" data-t="雪停后低处慢慢融化，雪山保持白色">雪停后低处慢慢融化，雪山保持白色</p>
+  </section>
+  <section class="pop glass carved" id="pop-season" hidden>
+    <h2 data-t="季节">季节</h2>
+    <div class="chips three">
+      <button data-season="auto" data-t="随天气">随天气</button>
+      <button data-season="dry" data-t="旱季">旱季</button>
+      <button data-season="wet" data-t="雨季">雨季</button>
+    </div>
+    <label class="slide"><span data-t="江水水位">江水水位</span><input type="range" id="level" min="0" max="100" value="50" /><output></output></label>
+    <p class="hint" data-t="旱季露出卵石滩，雨季江水上涨，变成茶色">旱季露出卵石滩，雨季江水上涨，变成茶色</p>
+  </section>
+  <section class="pop glass carved" id="pop-river" hidden>
+    <h2 data-t="江水">江水</h2>
+    <p class="label" data-t="江水颜色">江水颜色</p>
+    <div class="chips four swatch">
+      <button data-rcol="two"><i style="--c:linear-gradient(90deg,#4fd69a 50%,#58b6e2 50%)"></i><span data-t="双色">双色</span></button>
+      <button data-rcol="jade"><i style="--c:#4fd69a"></i><span data-t="翡翠">翡翠</span></button>
+      <button data-rcol="blue"><i style="--c:#58b6e2"></i><span data-t="蓝绿">蓝绿</span></button>
+      <button data-rcol="clear"><i style="--c:#c4f2e6"></i><span data-t="清澈">清澈</span></button>
+    </div>
+    <label class="slide"><span data-t="透明度">透明度</span><input type="range" id="clear" min="0" max="100" value="75" /><output></output></label>
+    <label class="slide"><span data-t="流速">流速</span><input type="range" id="flow" min="0" max="100" value="50" /><output></output></label>
+    <label class="slide"><span data-t="波纹">波纹</span><input type="range" id="ripple" min="0" max="100" value="50" /><output></output></label>
+    <label class="slide"><span data-t="水雾">水雾</span><input type="range" id="mist" min="0" max="100" value="50" /><output></output></label>
+    <label class="slide"><span data-t="水位">水位</span><input type="range" id="level2" min="0" max="100" value="50" /><output></output></label>
+    <p class="hint" data-t="点击江面泛起涟漪，点击交汇处从正上方俯瞰">点击江面泛起涟漪，点击交汇处从正上方俯瞰</p>
+  </section>
+  <section class="pop glass carved" id="pop-lantern" hidden>
+    <h2 data-t="放河灯">放河灯</h2>
+    <label class="wish"><span data-t="写下愿望">写下愿望</span><input type="text" id="wish" maxlength="40" autocomplete="off" /></label>
+    <div class="chips ">
+      <button data-act="lone" data-t="放一盏">放一盏</button>
+      <button data-act="stream" data-t="连续放灯">连续放灯</button>
+      <button data-act="hundred" data-t="百灯齐放">百灯齐放</button>
+      <button data-act="lclear" data-t="清空河灯">清空河灯</button>
+    </div>
+    <p class="hint" data-t="河灯顺着江水漂向两江交汇处">河灯顺着江水漂向两江交汇处</p>
+  </section>
+  <section class="pop glass carved" id="pop-manau" hidden>
+    <h2 data-t="目瑙纵歌">目瑙纵歌</h2>
+    <div class="chips ">
+      <button data-act="dance" data-t="开始舞蹈">开始舞蹈</button>
+      <button data-act="troupe" data-t="切换舞队">切换舞队</button>
+      <button data-act="fest" data-t="目瑙节">目瑙节</button>
+      <button data-act="nightfest" data-t="夜间目瑙">夜间目瑙</button>
+      <button data-act="lead" data-t="跟随领舞">跟随领舞</button>
+      <button data-act="above" data-t="俯视舞队">俯视舞队</button>
+    </div>
+    <label class="slide"><span data-t="舞者人数">舞者人数</span><input type="range" id="count" min="0" max="300" step="10" value="40" /><output></output></label>
+    <p class="hint" data-t="点击任意舞者即可跟随">点击任意舞者即可跟随</p>
+  </section>
+  <section class="pop glass carved" id="pop-jade" hidden>
+    <h2 data-t="翡翠">翡翠</h2>
+    <div class="chips ">
+      <button data-act="findstone" data-t="挑选原石">挑选原石</button>
+      <button data-act="jadecoll" data-t="翡翠收藏">翡翠收藏</button>
+      <button data-act="jadecat" data-t="翡翠图鉴">翡翠图鉴</button>
+      <button data-act="jademkt" data-t="翡翠市场">翡翠市场</button>
+    </div>
+    <p class="hint" id="jcount"></p>
+  </section>
+  <section class="pop glass carved" id="pop-pebble" hidden>
+    <h2 data-t="卵石滩">卵石滩</h2>
+    <div class="chips ">
+      <button data-act="pebbles" data-t="走近卵石滩">走近卵石滩</button>
+      <button data-act="natcoll" data-t="自然收藏">自然收藏</button>
+    </div>
+    <p class="hint" data-t="点击卵石把它捡起来，绿色的河石会放进翡翠收藏">点击卵石把它捡起来，绿色的河石会放进翡翠收藏</p>
+    <p class="hint" id="scount"></p>
+  </section>
+  <section class="pop glass carved" id="pop-train" hidden>
+    <h2 data-t="火车">火车</h2>
+    <div class="chips ">
+      <button data-act="calltrain" data-t="呼叫火车">呼叫火车</button>
+      <button data-act="follow" data-t="跟随火车">跟随火车</button>
+      <button data-act="station" data-t="火车站">火车站</button>
+      <button data-act="cab" data-t="车头视角">车头视角</button>
+    </div>
+  </section>
+  <section class="pop glass carved" id="pop-animals" hidden>
+    <h2 data-t="动物">动物</h2>
+    <div class="chips ">
+      <button data-act="f-elephant" data-t="大象">大象</button>
+      <button data-act="f-buffalo" data-t="水牛">水牛</button>
+      <button data-act="f-deer" data-t="赤麂">赤麂</button>
+      <button data-act="f-boar" data-t="野猪">野猪</button>
+      <button data-act="f-peacock" data-t="孔雀">孔雀</button>
+      <button data-act="f-monkey" data-t="猕猴">猕猴</button>
+      <button data-act="f-squirrel" data-t="松鼠">松鼠</button>
+      <button data-act="f-hornbill" data-t="犀鸟">犀鸟</button>
+    </div>
+    <p class="hint" data-t="点击动物可以查看介绍并跟随">点击动物可以查看介绍并跟随</p>
+  </section>
+  <section class="pop glass carved" id="pop-view" hidden>
+    <h2 data-t="探索">探索</h2>
+    <div class="chips ">
+      <button data-act="conf" data-t="两江交汇">两江交汇</button>
+      <button data-act="pebbles" data-t="卵石滩">卵石滩</button>
+      <button data-act="manau" data-t="目瑙广场">目瑙广场</button>
+      <button data-act="village" data-t="克钦村寨">克钦村寨</button>
+      <button data-act="town" data-t="密支那城">密支那城</button>
+      <button data-act="jademkt" data-t="翡翠市场">翡翠市场</button>
+      <button data-act="station" data-t="火车站">火车站</button>
+      <button data-act="peak" data-t="雪山">雪山</button>
+      <button data-act="lookout" data-t="观景台">观景台</button>
+      <button data-act="falls" data-t="瀑布">瀑布</button>
+      <button data-act="rope" data-t="吊桥">吊桥</button>
+      <button data-act="bird" data-t="鸟瞰">鸟瞰</button>
+      <button data-act="side" data-t="剖面">剖面</button>
+      <button data-act="stroll" data-t="城中漫步">城中漫步</button>
+    </div>
+  </section>
+  <section class="pop glass carved" id="pop-sound" hidden>
+    <h2 data-t="环境音">环境音</h2>
+    <label class="slide"><span data-t="总音量">总音量</span><input type="range" id="volume" min="0" max="100" value="70" /><output></output></label>
+    <label class="slide"><span data-t="江水">江水</span><input type="range" id="mix-river" min="0" max="100" value="100" /><output></output></label>
+    <label class="slide"><span data-t="自然">自然</span><input type="range" id="mix-nature" min="0" max="100" value="100" /><output></output></label>
+    <label class="slide"><span data-t="城镇">城镇</span><input type="range" id="mix-town" min="0" max="100" value="100" /><output></output></label>
+    <label class="slide"><span data-t="鼓乐">鼓乐</span><input type="range" id="mix-music" min="0" max="100" value="100" /><output></output></label>
+    <label class="slide"><span data-t="风雨">风雨</span><input type="range" id="mix-weather" min="0" max="100" value="100" /><output></output></label>
+    <div class="chips one">
+      <button data-act="mute" data-t="静音">静音</button>
+    </div>
+  </section>
+  <section class="pop glass carved" id="pop-export" hidden>
+    <h2 data-t="截图与模型">截图与模型</h2>
+    <div class="chips odd">
+      <button data-act="shot" data-t="4K 截图">4K 截图</button>
+      <button data-act="shot8k" data-t="8K 截图">8K 截图</button>
+      <button data-glb="manau" data-t="示栋柱 GLB">示栋柱 GLB</button>
+      <button data-glb="train" data-t="火车 GLB">火车 GLB</button>
+      <button data-glb="longhouse" data-t="长屋 GLB">长屋 GLB</button>
+      <button data-glb="jade" data-t="翡翠市场 GLB">翡翠市场 GLB</button>
+      <button data-glb="all" data-t="整个沙盘 GLB">整个沙盘 GLB</button>
+    </div>
+  </section>
+  <section class="pop glass carved" id="pop-time" hidden>
+    <h2 data-t="时间">时间</h2>
+    <div class="chips three">
+      <button data-tick="5.5" data-t="黎明">黎明</button>
+      <button data-tick="6.8" data-t="日出">日出</button>
+      <button data-tick="12" data-t="正午">正午</button>
+      <button data-tick="17.6" data-t="日落">日落</button>
+      <button data-tick="19.5" data-t="夜晚">夜晚</button>
+      <button data-tick="23" data-t="深夜">深夜</button>
+    </div>
+    <label class="slide"><span data-t="流速">流速</span><input type="range" id="speed" min="0" max="100" value="22" /><output id="speedOut"></output></label>
+  </section>
+
+  <section class="jade" id="jade" hidden>
+    <div class="jbox glass carved">
+      <button class="x" data-j="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="jview"><canvas></canvas><div class="jsay"><b class="jname"></b><p class="jtext"></p></div></div>
+      <div class="jside">
+        <h2 data-t="翡翠鉴赏">翡翠鉴赏</h2>
+        <div class="chips three">
+          <button data-j="new" data-t="换一块原石">换一块原石</button>
+          <button data-j="torch" data-t="手电照看">手电照看</button>
+          <button data-j="spin" data-t="转动观察">转动观察</button>
+          <button data-j="cut" data-t="切开">切开</button>
+          <button data-j="polish" data-t="抛光">抛光</button>
+          <button data-j="keep" data-t="收藏">收藏</button>
+        </div>
+        <label class="slide"><span data-t="光线">光线</span><input type="range" id="jlight" min="0" max="100" value="35" /><output></output></label>
+        <div class="jtabs"><button data-jtab="list" data-t="翡翠收藏">翡翠收藏</button><button data-jtab="cat" data-t="翡翠图鉴">翡翠图鉴</button><button data-jtab="nat" data-t="自然收藏">自然收藏</button></div>
+        <div class="jpane jlist" data-pane="list"></div>
+        <div class="jpane jcat" data-pane="cat" hidden></div>
+        <div class="jpane jnat" data-pane="nat" hidden></div>
+        <p class="hint" data-t="拖动旋转，滚轮缩放，点击原石移动手电">拖动旋转，滚轮缩放，点击原石移动手电</p>
+      </div>
+    </div>
+  </section>
+
+  <nav class="dock" id="dock">
+    <button class="fold glass" id="fold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+    <div class="tools glass carved">
+      <button data-pop="weather"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.8v1.4M2.8 9h1.4M4.6 4.6l1 1M13.4 4.6l-1 1"/><path d="M8.5 19.5h8.6a3.4 3.4 0 0 0 .4-6.8 4.8 4.8 0 0 0-9.2 1 3 3 0 0 0 .2 5.8z"/></svg><span data-t="天气">天气</span></button>
+      <button data-pop="snow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M9.8 4.6L12 6.8l2.2-2.2M9.8 19.4L12 17.2l2.2 2.2"/></svg><span data-t="下雪">下雪</span></button>
+      <button data-pop="season"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.5 4.2 5.5 7.3 5.5 10a5.5 5.5 0 0 1-11 0c0-2.7 2-5.8 5.5-10z"/><path d="M12 19.5v-6.5l2.8-2.8"/></svg><span data-t="季节">季节</span></button>
+      <button data-wx="bow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0"/></svg><span data-t="彩虹">彩虹</span></button>
+      <i></i>
+      <button data-pop="river"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5c0 5.5 8 5 8 10.5v6.5M20 3.5c0 5.5-8 5-8 10.5"/></svg><span data-t="江水">江水</span></button>
+      <button data-pop="lantern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16h17l-2.6 3.5H6.1z"/><path d="M8 16l1.4-4.5h5.2L16 16"/><path d="M12 11.5c-1.4-1.4-1.4-3.2 0-5.3 1.4 2.1 1.4 3.9 0 5.3z"/></svg><span data-t="河灯">河灯</span></button>
+      <button data-act="conf"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/></svg><span data-t="交汇处">交汇处</span></button>
+      <i></i>
+      <button data-pop="manau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l3 3-3 3-3-3z"/><path d="M9.8 8.8h4.4V21H9.8z"/><path d="M9.8 12.5l4.4 2.2M9.8 16.5l4.4 2.2"/></svg><span data-t="目瑙">目瑙</span></button>
+      <button data-pop="jade"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.8"/><circle cx="12" cy="12" r="4.4"/><path d="M8.2 6.8a6 6 0 0 1 3-1.2"/></svg><span data-t="翡翠">翡翠</span></button>
+      <button data-pop="pebble"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8.5" cy="15.2" rx="5" ry="3.3"/><ellipse cx="16.5" cy="9.5" rx="4" ry="2.8"/><ellipse cx="17.2" cy="17.4" rx="2.6" ry="1.8"/></svg><span data-t="卵石">卵石</span></button>
+      <i></i>
+      <button data-pop="train"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3.5" width="13" height="13" rx="3"/><path d="M5.5 10h13M9 13.4h.01M15 13.4h.01M8 20.5l2-4M16 20.5l-2-4"/></svg><span data-t="火车">火车</span></button>
+      <button data-pop="animals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5v-5.5a6 6 0 0 1 6-6h3.5a5 5 0 0 1 5 5v2.8c0 1.4.8 2.2 1.8 2.2"/><path d="M8 18.5v-3.2M15 18.5v-3.2"/><path d="M14.2 7.2c-1.2 2-1.2 4.2.4 5.8"/></svg><span data-t="动物">动物</span></button>
+      <button data-pop="view"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.6 8.4l-2 5.2-5.2 2 2-5.2z"/></svg><span data-t="探索">探索</span></button>
+      <i></i>
+      <button data-act="rotate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg><span data-t="旋转">旋转</span></button>
+      <button data-act="cinema"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6.5" width="12" height="11" rx="2"/><path d="M15.5 10.5l5-2.5v8l-5-2.5"/></svg><span data-t="电影">电影</span></button>
+      <i></i>
+      <button data-pop="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg><span data-t="环境音">环境音</span></button>
+      <button data-pop="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.3"/></svg><span data-t="截图">截图</span></button>
+      <button data-act="full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H4.5V9M15 4.5h4.5V9M9 19.5H4.5V15M15 19.5h4.5V15"/></svg><span data-t="全屏">全屏</span></button>
+      <button data-act="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/></svg><span data-t="复位">复位</span></button>
+    </div>
+    <div class="time glass">
+      <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M9 6v12M15 6v12"/><path class="b" d="M8.5 5.5l10 6.5-10 6.5z"/></svg></button>
+      <button id="now" data-pop="time">06:48</button>
+      <input type="range" id="hour" min="0" max="24" step="0.01" value="6.8" />
+      <div class="day">
+        <button data-hour="6.8" data-t="日出">日出</button><button data-hour="12" data-t="白天">白天</button><button data-hour="17.6" data-t="日落">日落</button><button data-hour="20.5" data-t="夜晚">夜晚</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="loading" id="loading">
+    <div>
+      <small data-t="缅甸微缩景观 · 密支那">缅甸微缩景观 · 密支那</small>
+      <b data-t="双江交汇 · 翡翠之乡">双江交汇 · 翡翠之乡</b>
+      <div class="bar"><span></span></div>
+      <p data-t="正在搭建沙盘…">正在搭建沙盘…</p>
+    </div>
+  </div>
+  <noscript>此作品需要启用 JavaScript。</noscript>
+  <script type="module" src="./src/i18n.js?v=90c3426f"></script>
+  <script type="module" src="./src/main.js?v=90c3426f"></script>
+</body>
+</html>
