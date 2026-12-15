@@ -14,8 +14,6 @@ export const SNOW_LEVELS = [
 ];
 const MELT = 9; // seconds (time constant)
 
-// the page is white, so white flakes need a winter sky behind them
-const SKY = { dawn: '#d3dcee', noon: '#c3d4e8', dusk: '#d9c8cd', night: '#94a7cc' };
 const SPAN = 34; // world size covered by the shelter map
 const TOP = 22;
 
@@ -24,7 +22,10 @@ const uniforms = {
   uSnowTime: { value: 0 },
   uShelter: { value: null },
   uShelterOn: { value: 0 },
+  uWet: { value: 0 },
 };
+/** 0..1: rain darkens and polishes whatever faces the sky */
+export const wet = uniforms.uWet;
 
 const VERT_HEAD = /* glsl */ `
   varying vec3 vSnowPos;
@@ -43,6 +44,7 @@ const FRAG_HEAD = /* glsl */ `
   uniform float uSnowAmount;
   uniform vec2 uSnowSlope;
   uniform float uShelterOn;
+  uniform float uWet;
   uniform sampler2D uShelter;
   float snHash(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -66,6 +68,12 @@ const FRAG_HEAD = /* glsl */ `
   }
 `;
 const FRAG_BODY = /* glsl */ `
+  if (uWet > 0.002) {
+    float upw = inverseTransformDirection(normal, viewMatrix).y;
+    float w = uWet * smoothstep(0.3, 0.8, upw) * (uShelterOn > 0.5 ? snOpen(vSnowPos, vec2(0.0)) : 1.0);
+    diffuseColor.rgb *= 1.0 - 0.32 * w;
+    roughnessFactor = mix(roughnessFactor, 0.18, w * 0.85);
+  }
   if (uSnow > 0.002) {
     float up = inverseTransformDirection(normal, viewMatrix).y;
     vec3 cell = floor(vSnowPos * 11.0) + 0.5;                 // blocky, pixel-art sized patches
@@ -118,9 +126,6 @@ export class Snow {
     this.fall = 0; // 0..1 how hard it is snowing right now
     this.cover = 0; // 0..1 how much has settled
     this.applied = -1;
-    this.sky = new THREE.Color('#ffffff');
-    this.bg = new THREE.Color('#ffffff');
-    this.bgCss = '';
 
     const skipSet = new Set(skip);
     for (const p of people) p.root.traverse((o) => o.isMesh && !skipSet.has(o.material) && snowy(o.material, 0.62));
@@ -151,16 +156,17 @@ export class Snow {
     this.flakeMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { uTime: { value: 0 }, uPx: { value: 10 }, uAlpha: { value: 0 }, uColor: { value: new THREE.Color('#ffffff') } },
+      uniforms: { uTime: { value: 0 }, uPx: { value: 10 }, uAlpha: { value: 0 }, uWind: { value: 0.3 }, uColor: { value: new THREE.Color('#ffffff') } },
       vertexShader: /* glsl */ `
         attribute vec4 aRnd;
         uniform float uTime;
         uniform float uPx;
+        uniform float uWind;
         void main() {
           const float H = 22.0;
           float y = mod(position.y * H - uTime * (1.1 + aRnd.x * 1.3), H);
           vec3 p = vec3(position.x, y - 5.0, position.z);
-          p.x += sin(uTime * (0.5 + aRnd.y) + aRnd.z * 6.28) * 0.45 + (H - y) * 0.09;
+          p.x += sin(uTime * (0.5 + aRnd.y) + aRnd.z * 6.28) * 0.45 + (H - y) * (0.03 + uWind * 0.25);
           p.z += cos(uTime * (0.4 + aRnd.z) + aRnd.y * 6.28) * 0.4 - (H - y) * 0.05;
           float edge = smoothstep(0.0, 2.5, y) * smoothstep(0.0, 2.5, H - y);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
@@ -198,7 +204,7 @@ export class Snow {
     cam.position.set(0, TOP, 0);
     cam.up.set(0, 0, -1);
     cam.lookAt(0, 0, 0);
-    const hide = [this.fx, this.drifts, ...this.movers];
+    const hide = [this.fx, this.drifts, ...this.movers, ...(this.hideAlso || [])];
     const was = hide.map((o) => o.visible);
     hide.forEach((o) => (o.visible = false));
     const r = this.renderer;
@@ -215,10 +221,14 @@ export class Snow {
 
   setLevel(n) {
     this.level = n;
-    if (n && !uniforms.uShelter.value) this.buildShelter();
+    this.shelter();
+  }
+  /** the roofs-from-above map, made once, the first time snow or rain needs it */
+  shelter() {
+    if (!uniforms.uShelter.value) this.buildShelter();
   }
 
-  update(dt, sceneName, artPxPerUnit) {
+  update(dt, artPxPerUnit, wind = 0.3) {
     const L = SNOW_LEVELS[this.level];
     this.fall += (L.flakes - this.fall) * (1 - Math.exp(-dt / 1.4));
     if (!this.level && this.fall < 0.004) this.fall = 0;
@@ -232,21 +242,14 @@ export class Snow {
     u.uTime.value += dt;
     u.uPx.value = artPxPerUnit;
     u.uAlpha.value = Math.min(1, this.fall * 5) * 0.95;
+    u.uWind.value = wind;
     this.flakes.visible = this.fall > 0;
     this.flakes.geometry.setDrawRange(0, Math.round(this.N * Math.max(this.fall, 0.05)));
 
     if (Math.abs(this.cover - this.applied) > 0.004 || (this.cover === 0 && this.applied !== 0)) this.layDrifts();
 
-    // winter sky: the page background, the footer fade and the canvas share one colour
-    const mood = Math.max(Math.min(1, this.fall * 2.5), this.cover * 0.45);
-    this.sky.lerp(new THREE.Color(SKY[sceneName]), 1 - Math.exp(-dt * 2.2));
-    this.bg.set('#ffffff').lerp(this.sky, mood);
-    const css = '#' + this.bg.getHexString();
-    if (css !== this.bgCss) {
-      this.bgCss = css;
-      document.documentElement.style.setProperty('--bg', css);
-    }
-    this.mood = mood;
+    // the winter mood: a greyer sky and cooler light while it snows and while snow lies
+    this.mood = Math.max(Math.min(1, this.fall * 2.5), this.cover * 0.45);
   }
 
   layDrifts() {

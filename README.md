@@ -21,10 +21,10 @@ python -m http.server 8080
 
 然后打开 http://localhost:8080 。Three.js 等库从 jsDelivr 加载，需要联网。
 
-修改除大金塔以外任何一座沙盘的页面后，提交前运行 `python tools/stamp.py`：它会更新样式和代码文件的版本号，避免访客的浏览器混用新旧文件。
+修改任何一座沙盘的页面后，提交前运行 `python tools/stamp.py`：它会更新样式和代码文件的版本号，避免访客的浏览器混用新旧文件。
 
 ## 说明
 
 - 建筑为艺术化简化，数量与位置不代表真实布局。
 - 场景中的人物均为虚构角色。
-- 仰光大金塔原先收录在 [pixel-dioramas](https://github.com/sanaung199635-jpg/pixel-dioramas)，这里是加入下雪功能的版本。
+- 仰光大金塔原先收录在 [pixel-dioramas](https://github.com/sanaung199635-jpg/pixel-dioramas)，这里是后来加入天气、三语界面、献灯与电影的版本。

@@ -10,6 +10,11 @@ export const HX = 13; // half width (x)
 export const HZ = 11; // half depth (z)
 export const WALL_H = 1.7;
 export const PAGODA = new THREE.Vector3(-1.2, 0, -1.6);
+// the hill the terrace stands on: a green apron round the walls, then the earth below
+export const APRON = 4.0;
+export const AX = HX + APRON, AZ = HZ + APRON;
+/** how hard the wind blows, 0..1; the palms and trees read it */
+export const WIND = { k: 0.3 };
 
 // stairways: [face, centre along face, width]
 export const STAIRS = [
@@ -322,9 +327,11 @@ function palm(root, x, z, s, seed, swayers) {
     add(frond, geo, mat(pick(r, ['#4f8a3e', '#5f9a45', '#6aa54c', '#3f7a35']), { flatShading: true }), { rz: -(i % 3 === 0 ? 0.55 : 1.0 + r() * 0.5) });
   }
   const ph = r() * 6;
+  crown.userData.live = true;
   swayers.push((t) => {
-    crown.rotation.z = Math.sin(t * 0.9 + ph) * 0.06;
-    crown.rotation.x = Math.sin(t * 0.7 + ph) * 0.04;
+    const k = 0.5 + WIND.k * 2.2;
+    crown.rotation.z = Math.sin(t * (0.9 + WIND.k) + ph) * 0.06 * k;
+    crown.rotation.x = Math.sin(t * (0.7 + WIND.k) + ph) * 0.04 * k;
   });
 }
 
@@ -352,8 +359,9 @@ function tree(root, x, z, s, seed, swayers, blossom) {
     });
   }
   const ph = r() * 6;
+  crown.userData.live = true;
   swayers.push((t) => {
-    crown.rotation.z = Math.sin(t * 0.8 + ph) * 0.03;
+    crown.rotation.z = Math.sin(t * (0.8 + WIND.k) + ph) * 0.03 * (0.5 + WIND.k * 2.2);
   });
 }
 
@@ -404,4 +412,66 @@ export function buildGreenery(root, swayers) {
   hedge.castShadow = true;
   hedge.receiveShadow = true;
   root.add(hedge);
+}
+
+// ---------------------------------------------------------------- the hill below
+// Singuttara Hill, cut out as a block: a lawn with palms round the walls, paths from the
+// stairs to the edge, then bands of earth and rock down to a teak base with a gold line.
+export function buildHill(root, M, swayers) {
+  const r = rng(909);
+  const top = -WALL_H;
+  const grass = mat('#6f9a4a', { flatShading: true });
+  const grass2 = mat('#5f8c42', { flatShading: true });
+  const path = mat('#d9cfbd');
+  // the lawn, with a ragged blocky rim
+  add(root, new THREE.BoxGeometry(2 * AX, 0.5, 2 * AZ), grass, { y: top - 0.25 });
+  for (let i = 0; i < 140; i++) {
+    const side = Math.floor(r() * 4), t = (r() * 2 - 1);
+    const w = 0.4 + r() * 0.9, h = 0.12 + r() * 0.16;
+    const [x, z] = side === 0 ? [t * (AX - 0.5), AZ - 0.25] : side === 1 ? [AX - 0.25, t * (AZ - 0.5)] : side === 2 ? [t * (AX - 0.5), -AZ + 0.25] : [-AX + 0.25, t * (AZ - 0.5)];
+    add(root, new THREE.BoxGeometry(side % 2 ? 0.5 : w, h, side % 2 ? w : 0.5), r() < 0.5 ? grass : grass2, { x, y: top + h / 2 - 0.02, z });
+  }
+  // stone paths from the foot of each stairway out to the edge of the hill
+  for (const st of STAIRS) {
+    if (st.face === 'z') add(root, new THREE.BoxGeometry(st.w + 0.6, 0.06, APRON), path, { x: st.c, y: top + 0.03, z: HZ + APRON / 2, cast: false });
+    else add(root, new THREE.BoxGeometry(APRON, 0.06, st.w + 0.6), path, { x: HX + APRON / 2, y: top + 0.03, z: st.c, cast: false });
+  }
+  // palms, flowering trees and shrubs on the lawn, clear of the paths
+  const onPath = (x, z) => STAIRS.some((st) => (st.face === 'z' ? Math.abs(x - st.c) < st.w / 2 + 1.4 && z > HZ : Math.abs(z - st.c) < st.w / 2 + 1.4 && x > HX));
+  const spots = [];
+  for (let i = 0; i < 400 && spots.length < 24; i++) {
+    const side = Math.floor(r() * 4), t = r() * 2 - 1, d = 1.2 + r() * (APRON - 2);
+    const [x, z] = side === 0 ? [t * (AX - 1.2), HZ + d] : side === 1 ? [HX + d, t * (AZ - 1.2)] : side === 2 ? [t * (AX - 1.2), -HZ - d] : [-HX - d, t * (AZ - 1.2)];
+    if (onPath(x, z) || spots.some(([a, b]) => Math.hypot(a - x, b - z) < 2.1)) continue;
+    spots.push([x, z]);
+  }
+  const shrub = (x, z, s) => {
+    for (let k = 0; k < 3; k++) add(root, new THREE.IcosahedronGeometry(s * (0.5 + r() * 0.4), 1), mat(pick(r, ['#4f7d3a', '#5f8c42', '#46733a', '#6d9a49']), { flatShading: true }), { x: x + (r() - 0.5) * s, y: top + s * 0.45, z: z + (r() - 0.5) * s, rx: r() * 3 });
+    if (r() < 0.6) for (let k = 0; k < 4; k++) add(root, new THREE.IcosahedronGeometry(0.07, 0), mat(pick(r, ['#f4f1e6', '#f2c94c', '#e86a8a', '#d94b3d'])), { x: x + (r() - 0.5) * s * 1.2, y: top + s * 0.8, z: z + (r() - 0.5) * s * 1.2, cast: false });
+  };
+  spots.forEach(([x, z], i) => {
+    const g = new THREE.Group();
+    g.position.y = top;
+    root.add(g);
+    if (i % 3 === 0) palm(g, x, z, 0.85 + r() * 0.3, 300 + i, swayers);
+    else if (i % 3 === 1) tree(g, x, z, 0.65 + r() * 0.2, 400 + i, swayers, r() < 0.5);
+    else shrub(x, z, 0.5 + r() * 0.3);
+  });
+  // the earth below, in bands, each with a few blocks standing out of the face
+  const bands = [[0.5, '#7a5236'], [0.7, '#a8753f'], [0.4, '#c9a06a'], [0.9, '#8b8478']];
+  let y = top - 0.5;
+  for (const [h, col] of bands) {
+    const m = mat(col, { flatShading: true });
+    add(root, new THREE.BoxGeometry(2 * AX, h, 2 * AZ), m, { y: y - h / 2 });
+    for (let i = 0; i < 26; i++) {
+      const side = Math.floor(r() * 4), t = r() * 2 - 1, w = 0.3 + r() * 0.7, bh = Math.min(h, 0.2 + r() * 0.4);
+      const [x, z] = side === 0 ? [t * (AX - 0.4), AZ] : side === 1 ? [AX, t * (AZ - 0.4)] : side === 2 ? [t * (AX - 0.4), -AZ] : [-AX, t * (AZ - 0.4)];
+      add(root, new THREE.BoxGeometry(side % 2 ? 0.16 : w, bh, side % 2 ? w : 0.16), m, { x, y: y - r() * (h - bh) - bh / 2, z, cast: false });
+    }
+    y -= h;
+  }
+  // the teak base and its gold line
+  add(root, new THREE.BoxGeometry(2 * AX + 0.3, 0.36, 2 * AZ + 0.3), mat('#3a2416'), { y: y - 0.18 });
+  add(root, new THREE.BoxGeometry(2 * AX + 0.36, 0.06, 2 * AZ + 0.36), M.gold, { y: y - 0.06, cast: false });
+  return { bottom: y - 0.36 };
 }
