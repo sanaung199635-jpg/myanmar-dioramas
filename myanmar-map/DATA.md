@@ -8,6 +8,7 @@
 | 内比都联邦区边界（relation 5996482）、心形湖 Rih Lake（way 203588114）、茵莱湖（relation 5661748）、因多吉湖（relation 7181898）、迈立开江与恩梅开江 | [OpenStreetMap](https://www.openstreetmap.org/copyright)，经 Overpass API 下载 | © OpenStreetMap contributors，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/) |
 | 地形高程（zoom 7 的 40 块 Terrarium 瓦片） | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（Mapzen / Tilezen joerd） | 见 [tilezen/joerd 署名说明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)：含 SRTM、GMTED2010、ETOPO1 等，USGS / NASA / NOAA 数据为公有领域 |
 | 地表颜色 `albedo.jpg` | 由上面的高程、海岸线和省邦按土地覆盖规则程序生成（稻田三角洲、中部干燥区、掸邦高原、松林、岩石、雪线、沙滩、红树林、海床） | 本仓库原创 |
+| 城市体素微缩 `minis.webp`、`minis.json` | 由本仓库九座城市沙盘的俯视画面、高度图与侧面土层生成（`tools/capture_minis.mjs`、`tools/build_minis.py`） | 本仓库原创 |
 | 城市介绍、地标、旅程文字 `cities.json`、`src/tour.js` | 本仓库撰写 | 本仓库原创 |
 
 处理说明：

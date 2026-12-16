@@ -41,15 +41,24 @@ python -m http.server 8080
 myanmar-map/
   index.html, style.css
   data/       geo.json（国界、省邦、河流、道路、铁路、城镇）、height.webp（高程，WebP 无损：R 高字节、G 低字节）、
-              albedo.jpg（地表颜色）、masks.png（地块 / 海岸 / 省邦）、cities.json（13 座城市）
+              albedo.jpg（地表颜色）、masks.png（地块 / 海岸 / 省邦）、cities.json（13 座城市）、
+              minis.webp + minis.json（九座完整城市沙盘的体素微缩：颜色、夜灯、柱高、侧面土层）
   thumbs/     四座轻量城市的缩略图（其余城市用 ../covers/）
-  src/        geo 投影与查询 · terrain 地形海洋河流 · sky 昼夜 · cities / landmarks / kit 城市模型
+  src/        geo 投影与查询 · terrain 地形海洋河流 · sky 昼夜 · cities / landmarks / kit / minis 城市模型
               forest 近景树林 · weather 天气 · traffic 交通 · labels 标签 · cityview 进入城市
               tour 旅程 · audio 音乐 · i18n 三语 · pipeline 后期 · main 界面与主循环
   tools/      build_data.py：从原始数据生成 data/（见 DATA.md）
+              capture_minis.mjs + build_minis.py：从九座城市沙盘本身拍摄并生成地图上的体素微缩
 ```
 
 城市数据集中在 `data/cities.json`。新增城市时加一条记录（id、三语名称、省邦 id、经纬度、地标、特色、可选的 `diorama` 文件夹），再在 `src/landmarks.js` 里加一个同名的模型函数即可；结构可以扩展到上百座城市。
+
+有完整沙盘的城市，地图上显示的是这座沙盘本身的体素微缩（`src/minis.js`）。沙盘改动后重新生成：
+
+```bash
+node myanmar-map/tools/capture_minis.mjs http://localhost:8123/myanmar-dioramas/ <临时文件夹>
+python myanmar-map/tools/build_minis.py <临时文件夹>
+```
 
 ## 与需求说明的差异，如实记录
 

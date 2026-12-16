@@ -30,15 +30,18 @@ export class Geo {
       if (!r.ok) throw new Error(`${f}: ${r.status}`);
       return r;
     });
-    const [geo, cities, hbuf, masks, albedo] = await Promise.all([
+    const [geo, cities, hbuf, masks, albedo, minisMeta, minisBitmap] = await Promise.all([
       get('geo.json').then((r) => r.json()),
       get('cities.json').then((r) => r.json()),
       get('height.webp').then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
       get('masks.png').then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
       get('albedo.jpg').then((r) => r.blob()).then((b) => createImageBitmap(b, { imageOrientation: 'flipY' })),
+      // voxel miniatures of the finished city scenes (minis.js)
+      get('minis.json').then((r) => r.json()),
+      get('minis.webp').then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
     ]);
     progress?.(0.3);
-    Object.assign(this, geo, { cities: cities.cities, albedoBitmap: albedo });
+    Object.assign(this, geo, { cities: cities.cities, albedoBitmap: albedo, minisMeta, minisBitmap });
     const g = this.grid;
     // heights arrive as WebP lossless: R = high byte, G = low byte of (metres + 32768)
     {

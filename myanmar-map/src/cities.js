@@ -7,6 +7,34 @@ import { BUILDERS } from './landmarks.js';
 import { GLOW, M } from './kit.js';
 import { U } from './shared.js';
 import { project } from './geo.js';
+import { readMinis, miniMesh } from './minis.js';
+
+const TILE = 20; // width of a voxel miniature on its plinth (radius 15)
+
+/** keep only what flies in a hand-built landmark (balloons): the miniature replaces the rest */
+function keepFlyers(built) {
+  const g = built.group;
+  const snap = () => {
+    const m = new Map();
+    g.traverse((o) => o !== g && m.set(o, o.position.clone()));
+    return m;
+  };
+  built.update?.(3, 0.016, 0);
+  const a = snap();
+  built.update?.(40, 0.016, 0);
+  const b = snap();
+  const keep = new Set();
+  for (const [o, p] of a) if (!p.equals(b.get(o)) && Math.min(p.y, b.get(o).y) > 1.5) keep.add(o);
+  g.traverse((o) => {
+    if (!o.isMesh && !o.isPoints) return;
+    let p = o, k = false;
+    while (p && p !== g) (k ||= keep.has(p)), (p = p.parent);
+    o.visible = k;
+  });
+  // the hand-built balloons were sized for the old landmark; the miniature's temples are smaller
+  for (const o of keep) o.scale.multiplyScalar(0.7);
+  return keep.size;
+}
 
 const NEAR = 240; // camera distance below which the animated model is shown
 
@@ -167,6 +195,7 @@ export function buildCities(scene, geo) {
   const pickGeo = new THREE.CylinderGeometry(1, 1, 1, 12).translate(0, 0.5, 0);
   const pickMat = new THREE.MeshBasicMaterial({ visible: false });
   const picks = [];
+  const minis = geo.minisBitmap ? readMinis(geo.minisBitmap, geo.minisMeta) : null;
   for (const c of [...cities, ...extras]) {
     const root = new THREE.Group();
     const onSea = c.id === 'myeik';
@@ -209,9 +238,22 @@ export function buildCities(scene, geo) {
     c.detail = built.group;
     c.update = built.update;
     c.reef = built.reef;
-    built.update?.(6, 0.016, 0);
-    c.far = farModel(built.group);
-    c.far.position.y = 0.02;
+    if (minis?.cities[c.id]) {
+      // a finished city: its own scene in voxels; at sea the slab sinks to its water line
+      keepFlyers(built);
+      c.reef = null;
+      const near = miniMesh(minis, c.id, TILE), far = miniMesh(minis, c.id, TILE, minis.n / 2);
+      const lift = onSea ? -near.userData.groundY : 0;
+      near.position.y = lift - 0.02;
+      far.position.y = lift;
+      built.group.add(near);
+      c.far = far;
+      c.mini = near;
+    } else {
+      built.update?.(6, 0.016, 0);
+      c.far = farModel(built.group);
+      c.far.position.y = 0.02;
+    }
     scaled.add(c.far);
     c.scaled = scaled;
     if (c.id !== 'myitsone') {
