@@ -1,0 +1,109 @@
+{
+  "note": "One entry per city. lat/lon are WGS84 and are the position of the main landmark where it is known (POI), otherwise of the town centre. diorama: the folder of the finished city scene in this repository, or null when it is not built yet (the map then shows its light landmark model only). To add a city: add an entry here, a landmark builder in src/landmarks.js (or reuse 'generic'), and optionally a thumbnail.",
+  "cities": [
+    {
+      "id": "yangon", "zh": "仰光", "en": "Yangon", "my": "ရန်ကုန်", "region": 8,
+      "lat": 16.7984, "lon": 96.1497, "poi": "Shwedagon Pagoda", "rank": 1,
+      "diorama": "shwedagon-diorama", "thumb": "../covers/shwedagon.jpg", "weather": "rain",
+      "landmarks": [["瑞光大金塔", "Shwedagon Pagoda", "ရွှေတိဂုံဘုရား"], ["仰光河与港口", "Yangon River port", "ရန်ကုန်မြစ်နှင့် ဆိပ်ကမ်း"]],
+      "about": ["缅甸最大城市。山顶的瑞光大金塔金光四射，仰光河上船只往来，热带雨中城市灯火通明。", "Myanmar's largest city. Shwedagon's gold crowns Singuttara Hill while ships ply the Yangon River and the city glows in tropical rain.", "မြန်မာနိုင်ငံ၏ အကြီးဆုံးမြို့။ ရွှေတိဂုံ၏ ရွှေရောင်နှင့် ရန်ကုန်မြစ်ပေါ်က သင်္ဘောများ။"],
+      "features": ["献花点灯", "千灯夜", "雨雾雷雨与彩虹", "电影镜头"]
+    },
+    {
+      "id": "mandalay", "zh": "曼德勒", "en": "Mandalay", "my": "မန္တလေး", "region": 9,
+      "lat": 21.9937, "lon": 96.0965, "poi": "Mandalay Palace", "rank": 1,
+      "diorama": "mandalay-diorama", "thumb": "../covers/mandalay.jpg", "weather": "clear",
+      "landmarks": [["曼德勒皇宫", "Mandalay Palace", "မန္တလေးနန်းတော်"], ["护城河与城门", "Moat and gates", "ကျုံးနှင့် တံခါးများ"], ["曼德勒山", "Mandalay Hill", "မန္တလေးတောင်"]],
+      "about": ["最后的王都。红砖城墙围着方正的皇宫，碧绿护城河倒映着城门与莲花。", "The last royal capital: a square palace inside red walls, its green moat mirroring gates and lotus.", "နောက်ဆုံး မင်းနေပြည်။ အုတ်နီတံတိုင်းနှင့် ကျုံးရေပြင်။"],
+      "features": ["十二座可开关城门", "实时倒影护城河", "皇家庆典", "河灯"]
+    },
+    {
+      "id": "naypyidaw", "zh": "内比都", "en": "Naypyidaw", "my": "နေပြည်တော်", "region": 15,
+      "lat": 19.75, "lon": 96.10, "poi": "Maravijaya Buddha (reference coordinate)", "rank": 1,
+      "diorama": "naypyidaw-diorama", "thumb": "../covers/naypyidaw.jpg", "weather": "clear",
+      "landmarks": [["Maravijaya 白色大佛", "Maravijaya Buddha", "မာရဝိဇယ ဗုဒ္ဓရုပ်ပွားတော်"], ["720 座经文塔", "720 stupas", "စေတီ ၇၂၀"], ["莲花湖", "Lotus lake", "ကြာကန်"]],
+      "about": ["首都。洁白的大理石坐佛面前，720 座小白塔对称排开，宽阔的大道通向议会建筑群。", "The capital. Before the white marble Buddha, 720 small stupas stand in rows; wide avenues lead to the parliament.", "မြို့တော်။ ကျောက်ဖြူ ဗုဒ္ဓရုပ်ပွားတော်ရှေ့တွင် စေတီ ၇၂၀ စီတန်းထားသည်။"],
+      "features": ["献花点灯", "千灯夜景", "四级降雪", "冥想模式"]
+    },
+    {
+      "id": "taunggyi", "zh": "东枝", "en": "Taunggyi", "my": "တောင်ကြီး", "region": 7,
+      "lat": 20.7892, "lon": 97.0378, "poi": "Sulamuni Lawka Chantha Pagoda", "rank": 1,
+      "diorama": "taunggyi-diorama", "thumb": "../covers/taunggyi.jpg", "weather": "clear",
+      "landmarks": [["苏拉穆尼寺", "Sulamuni Pagoda", "စူဠာမုနိဘုရား"], ["热气球节场地", "Balloon festival ground", "မီးပုံးပျံပွဲကွင်း"]],
+      "about": ["掸邦首府，高原上的松林与山城。每年十一月的热气球节，彩色气球夜里发光升空。", "Capital of Shan State, a hill town among pines. In November its fire balloons glow and rise into the night.", "ရှမ်းပြည်နယ်မြို့တော်။ နိုဝင်ဘာလ မီးပုံးပျံပွဲ။"],
+      "features": ["热气球节", "天灯烟花", "八种天气", "跟随热气球升空"]
+    },
+    {
+      "id": "bagan", "zh": "蒲甘", "en": "Bagan", "my": "ပုဂံ", "region": 9,
+      "lat": 21.1709, "lon": 94.8678, "poi": "Ananda Temple", "rank": 1,
+      "diorama": "bagan-diorama", "thumb": "../covers/bagan.jpg", "weather": "clear",
+      "landmarks": [["阿南达寺", "Ananda Temple", "အာနန္ဒာဘုရား"], ["万塔平原", "Plain of temples", "ဘုရားပေါင်းများစွာ"], ["伊洛瓦底江", "Ayeyarwady River", "ဧရာဝတီမြစ်"]],
+      "about": ["伊洛瓦底江畔的古都，干燥平原上散布着数千座红砖佛塔，清晨热气球在薄雾中升起。", "The ancient capital on the Ayeyarwady: thousands of brick temples across a dry plain, balloons rising through dawn mist.", "ဧရာဝတီမြစ်ကမ်းရှိ ရှေးမြို့တော်။ အုတ်ဘုရားထောင်ပေါင်းများစွာ။"],
+      "features": ["热气球群", "点灯节", "人物卡片", "乘热气球"]
+    },
+    {
+      "id": "muse", "zh": "木姐", "en": "Muse", "my": "မူဆယ်", "region": 7,
+      "lat": 23.9935, "lon": 97.9058, "poi": "Muse town centre", "rank": 2,
+      "diorama": null, "thumb": "thumbs/muse.jpg", "weather": "cloudy",
+      "landmarks": [["中缅边境口岸", "China–Myanmar border gate", "နယ်စပ်ဂိတ်"], ["白象地标", "White elephant monument", "ဆင်ဖြူတော်"], ["跨境贸易市场", "Border trade zone", "နယ်စပ်ကုန်သွယ်ရေးဇုန်"]],
+      "about": ["瑞丽江边的边境贸易城，货车与集装箱日夜穿过口岸。", "A border trade town on the Shweli river; lorries and containers cross the gate day and night.", "ရွှေလီမြစ်ကမ်း နယ်စပ်ကုန်သွယ်ရေးမြို့။"],
+      "features": ["货运卡车", "集装箱", "市场人物"]
+    },
+    {
+      "id": "lashio", "zh": "腊戍", "en": "Lashio", "my": "လားရှိုး", "region": 7,
+      "lat": 22.9362, "lon": 97.7498, "poi": "Mansu Shan Monastery", "rank": 2,
+      "diorama": "lashio-diorama", "thumb": "../covers/lashio.jpg", "weather": "fog",
+      "landmarks": [["曼苏寺", "Mansu Shan Monastery", "မန်ဆူရှမ်းကျောင်း"], ["山地森林", "Hill forest", "တောင်ပေါ်သစ်တော"]],
+      "about": ["掸邦北部山城，金顶佛寺立在青山之巅，清晨常被云海环绕。", "A northern Shan hill town; its golden monastery rises above a morning sea of cloud.", "ရှမ်းပြည်မြောက်ပိုင်း တောင်ပေါ်မြို့။"],
+      "features": ["云海四种模式", "三级瀑布", "萤火虫", "冥想"]
+    },
+    {
+      "id": "tachileik", "zh": "大其力", "en": "Tachileik", "my": "တာချီလိတ်", "region": 7,
+      "lat": 20.4475, "lon": 99.8808, "poi": "Golden Triangle roundabout", "rank": 2,
+      "diorama": "tachileik-diorama", "thumb": "../covers/tachileik.jpg", "weather": "drizzle",
+      "landmarks": [["金三角环岛", "Golden Triangle roundabout", "ရွှေတြိဂံ အဝိုင်း"], ["泰缅友谊大桥", "Friendship Bridge", "ချစ်ကြည်ရေးတံတား"], ["山顶大金塔", "Hilltop pagoda", "တောင်ထိပ်ဘုရား"]],
+      "about": ["与泰国美赛隔萨伊河相望的边境城市，雨夜霓虹、夜市和嘟嘟车。", "A border city facing Mae Sai across the Sai river: rainy neon nights, night market and tuk-tuks.", "ထိုင်းနိုင်ငံ မဲဆိုင်နှင့် မျက်နှာချင်းဆိုင် နယ်စပ်မြို့။"],
+      "features": ["可驾驶三轮车", "夜市美食", "泼水节", "四级积雪"]
+    },
+    {
+      "id": "myawaddy", "zh": "妙瓦底", "en": "Myawaddy", "my": "မြဝတီ", "region": 3,
+      "lat": 16.6889, "lon": 98.5089, "poi": "Thai–Myanmar Friendship Bridge (Moei)", "rank": 2,
+      "diorama": null, "thumb": "thumbs/myawaddy.jpg", "weather": "clear",
+      "landmarks": [["泰缅友谊桥", "Friendship Bridge", "ချစ်ကြည်ရေးတံတား"], ["莫艾河", "Moei River", "သောင်ရင်းမြစ်"]],
+      "about": ["莫艾河边的边境城，对岸是泰国湄索，车辆过桥往来。", "A border town on the Moei river facing Mae Sot; traffic crosses the bridge between them.", "သောင်ရင်းမြစ်ကမ်း နယ်စပ်မြို့။"],
+      "features": ["车辆过桥", "木船", "夜间桥梁灯光"]
+    },
+    {
+      "id": "mawlamyine", "zh": "毛淡棉", "en": "Mawlamyine", "my": "မော်လမြိုင်", "region": 5,
+      "lat": 16.4905, "lon": 97.6283, "poi": "Town centre on the Thanlwin", "rank": 2,
+      "diorama": null, "thumb": "thumbs/mawlamyine.jpg", "weather": "clear",
+      "landmarks": [["圣马太教堂", "St Matthew's Church", "စိန့်မဿဲဘုရားကျောင်း"], ["山顶佛塔", "Ridge pagoda", "ကျိုက်သံလန်ဘုရား"], ["丹伦江河口", "Thanlwin estuary", "သံလွင်မြစ်ဝ"]],
+      "about": ["孟邦首府，丹伦江入海口的老港城，山脊上佛塔连绵，河岸教堂钟楼报时。", "Capital of Mon State, an old port where the Thanlwin meets the sea; pagodas line the ridge and a church tower keeps time.", "မွန်ပြည်နယ်မြို့တော်။ သံလွင်မြစ်ဝ ဆိပ်ကမ်းမြို့ဟောင်း။"],
+      "features": ["钟表运行", "教堂钟声", "河口船只", "海滨日落"]
+    },
+    {
+      "id": "myeik", "zh": "丹老", "en": "Myeik", "my": "မြိတ်", "region": 14,
+      "lat": 12.4398, "lon": 98.6003, "poi": "Myeik harbour", "rank": 2,
+      "diorama": "myeik-diorama", "thumb": "../covers/myeik.jpg", "weather": "clear",
+      "landmarks": [["丹老群岛", "Mergui Archipelago", "မြိတ်ကျွန်းစု"], ["珍珠养殖场", "Pearl farm", "ပုလဲမွေးမြူရေး"], ["渔港", "Fishing harbour", "ငါးဖမ်းဆိပ်"]],
+      "about": ["安达曼海上的珍珠：八百多座岛屿、渔港与高脚屋，海水清澈见底。", "The pearl of the Andaman Sea: 800 islands, a fishing harbour and stilt houses over clear water.", "အန်ဒမန်ပင်လယ်ရှိ ကျွန်းပေါင်း ၈၀၀ ကျော်။"],
+      "features": ["驾船出海", "潜水采珍珠", "潮汐", "荧光海"]
+    },
+    {
+      "id": "rih", "zh": "心形湖", "en": "Rih Lake", "my": "ရိဒ်ကန်", "region": 4,
+      "lat": 23.3360, "lon": 93.3860, "poi": "Rih Dil (OpenStreetMap way 203588114)", "rank": 2,
+      "diorama": null, "thumb": "thumbs/rih.jpg", "weather": "fog",
+      "landmarks": [["天然心形湖", "Heart-shaped Rih Lake", "နှလုံးပုံ ရိဒ်ကန်"], ["钦族村庄", "Chin village", "ချင်းရွာ"], ["观景平台", "Lookout", "ရှုခင်းကြည့်စင်"]],
+      "about": ["钦邦西部、靠近印度边境的高原湖，湖岸轮廓天然呈心形，四周是迷雾森林。", "A highland lake in western Chin State near the Indian border, naturally heart-shaped and ringed by misty forest.", "ချင်းပြည်နယ် အနောက်ပိုင်း နှလုံးပုံ တောင်ပေါ်ကန်။"],
+      "features": ["湖面倒影", "心形河灯", "星空流星"]
+    },
+    {
+      "id": "myitkyina", "zh": "密支那", "en": "Myitkyina", "my": "မြစ်ကြီးနား", "region": 1,
+      "lat": 25.3833, "lon": 97.3964, "poi": "Myitkyina town; Myitsone confluence is placed separately", "rank": 1,
+      "diorama": "myitkyina-diorama", "thumb": "../covers/myitkyina.jpg", "weather": "cloudy",
+      "landmarks": [["密松双江交汇", "Myitsone confluence", "မြစ်ဆုံ"], ["目瑙广场", "Manau ground", "မနောကွင်း"], ["翡翠市场", "Jade market", "ကျောက်စိမ်းဈေး"]],
+      "about": ["克钦邦首府。北方的迈立开江与恩梅开江在密松汇成伊洛瓦底江，目瑙纵歌时上百人起舞。", "Capital of Kachin State. North of town the Mali and N'Mai meet at Myitsone to form the Ayeyarwady; at Manau hundreds dance.", "ကချင်ပြည်နယ်မြို့တော်။ မလိခနှင့် မေခ မြစ်ဆုံ။"],
+      "features": ["目瑙纵歌", "翡翠原石", "火车与车站", "分区降雪"]
+    }
+  ]
+}

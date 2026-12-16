@@ -4,6 +4,14 @@
 
 **在线打开：** https://sanaung199635-jpg.github.io/myanmar-dioramas/
 
+## 微缩缅甸 · 全国地图 · Mini Myanmar
+
+[![微缩缅甸全国地图](./covers/myanmar-map.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/myanmar-map/)
+
+按真实地理数据（Natural Earth、OpenStreetMap、AWS Terrain Tiles 高程）生成的缅甸全国 3D 微缩沙盘：15 个省邦、13 座城市、六条大河，从国家一路缩放进下面九座城市沙盘。全国天气与一键降雪、24 小时昼夜、车船火车飞机、EXPLORE MYANMAR 旅程，中英缅三语。[说明](./myanmar-map/README.md) · [数据来源与许可](./myanmar-map/DATA.md)
+
+## 城市沙盘
+
 | 密支那 · 双江交汇 | 丹老 · 翡翠群岛 | 内比都 · 白色大佛 | 腊戍 · 曼苏寺 | 曼德勒 · 皇宫 | 蒲甘 · 阿南达寺 | 东枝 · 苏拉穆尼寺 | 仰光大金塔 | 大其力 · 金三角门户 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [![密支那](./covers/myitkyina.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/myitkyina-diorama/) | [![丹老](./covers/myeik.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/myeik-diorama/) | [![内比都](./covers/naypyidaw.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/naypyidaw-diorama/) | [![腊戍](./covers/lashio.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/lashio-diorama/) | [![曼德勒](./covers/mandalay.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/mandalay-diorama/) | [![蒲甘](./covers/bagan.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/bagan-diorama/) | [![东枝](./covers/taunggyi.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/taunggyi-diorama/) | [![大金塔](./covers/shwedagon.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/shwedagon-diorama/) | [![大其力](./covers/tachileik.jpg)](https://sanaung199635-jpg.github.io/myanmar-dioramas/tachileik-diorama/) |
