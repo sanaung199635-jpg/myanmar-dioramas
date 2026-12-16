@@ -1,12 +1,15 @@
 // Synthesised spatial ambience (Web Audio, no files): plain wind and leaves, dawn birds,
 // night insects, rain, snow breeze, river, temple bell, hooves, wooden wheels, balloon
 // burners. Every located sound is panned and faded by its distance from the camera's ear.
+// Four buses (nature, temple, travel, weather) can be mixed separately.
+export const MIX = ['nature', 'temple', 'travel', 'weather'];
 export class Ambience {
   constructor() {
     this.on = false;
     this.vol = 0.7;
     this.next = { bird: 0, bell: 2, gong: 14, cricket: 0 };
     this.ear = { x: 0, y: 60, z: 0, rx: 1, rz: 0 };
+    this.mix = Object.fromEntries(MIX.map((k) => [k, 1]));
   }
   init() {
     const A = (this.ctx = new (window.AudioContext || window.webkitAudioContext)());
@@ -25,11 +28,20 @@ export class Ambience {
     const wet = A.createGain();
     wet.gain.value = 0.35;
     this.rev.connect(wet).connect(this.out);
+    // each bus has a dry path and its own send into the hall, so a muted bus is muted everywhere
+    this.bus = {};
+    for (const k of MIX) {
+      const g = A.createGain(), w = A.createGain();
+      g.gain.value = w.gain.value = this.mix[k];
+      g.connect(this.out);
+      w.connect(this.rev);
+      this.bus[k] = { g, w };
+    }
     const n = A.createBuffer(1, A.sampleRate * 4, A.sampleRate);
     const d = n.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.noise = n;
-    const loop = (type, freq, q) => {
+    const loop = (type, freq, q, bus) => {
       const s = A.createBufferSource();
       s.buffer = n;
       s.loop = true;
@@ -39,20 +51,20 @@ export class Ambience {
       f.Q.value = q;
       const g = A.createGain();
       g.gain.value = 0;
-      s.connect(f).connect(g).connect(this.out);
+      s.connect(f).connect(g).connect(this.bus[bus].g);
       s.start(0, Math.random() * 3);
       return { f, g };
     };
-    this.wind = loop('bandpass', 320, 0.7);
-    this.rain = loop('highpass', 1800, 0.3);
-    this.rainLow = loop('lowpass', 420, 0.3);
-    this.leaves = loop('highpass', 3200, 0.2);
-    this.river = loop('bandpass', 620, 0.5);
-    this.fall = loop('bandpass', 950, 0.35); // the falls: hiss over a low roar
-    this.roar = loop('lowpass', 240, 0.3);
-    this.hushed = loop('lowpass', 260, 0.4); // the muffled breath of snowfall
-    this.fire = loop('bandpass', 480, 0.6);
-    this.grit = loop('bandpass', 1500, 0.5);
+    this.wind = loop('bandpass', 320, 0.7, 'nature');
+    this.rain = loop('highpass', 1800, 0.3, 'weather');
+    this.rainLow = loop('lowpass', 420, 0.3, 'weather');
+    this.leaves = loop('highpass', 3200, 0.2, 'nature');
+    this.river = loop('bandpass', 620, 0.5, 'nature');
+    this.fall = loop('bandpass', 950, 0.35, 'nature'); // the falls: hiss over a low roar
+    this.roar = loop('lowpass', 240, 0.3, 'nature');
+    this.hushed = loop('lowpass', 260, 0.4, 'weather'); // the muffled breath of snowfall
+    this.fire = loop('bandpass', 480, 0.6, 'travel');
+    this.grit = loop('bandpass', 1500, 0.5, 'weather');
   }
   /** call from a user gesture */
   start() {
@@ -65,6 +77,17 @@ export class Ambience {
     if (!this.on) this.start();
     else (this.on = false), this.level();
     return this.on;
+  }
+  setOn(on) {
+    if (on) this.start();
+    else if (this.on) (this.on = false), this.level();
+  }
+  setMix(k, v) {
+    this.mix[k] = v;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.bus[k].g.gain.setTargetAtTime(v, t, 0.15);
+    this.bus[k].w.gain.setTargetAtTime(v, t, 0.15);
   }
   setVolume(v) {
     this.vol = v;
@@ -79,7 +102,7 @@ export class Ambience {
     const d = Math.hypot(dx, dy, dz);
     return { g: 1 / (1 + (d / reach) ** 2), pan: Math.max(-0.9, Math.min(0.9, ((dx * e.rx + dz * e.rz) / (d + 12)) * 1.1)) };
   }
-  tone(freq, dur, vol, { type = 'sine', to = freq, at = 0, attack = 0.005, pan = 0, rev = true } = {}) {
+  tone(freq, dur, vol, { type = 'sine', to = freq, at = 0, attack = 0.005, pan = 0, rev = true, bus = 'nature' } = {}) {
     const A = this.ctx, t = A.currentTime + at;
     const o = A.createOscillator(), g = A.createGain(), p = A.createStereoPanner();
     o.type = type;
@@ -89,12 +112,12 @@ export class Ambience {
     g.gain.exponentialRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     p.pan.value = pan;
-    o.connect(g).connect(p).connect(this.out);
-    if (rev) p.connect(this.rev);
+    o.connect(g).connect(p).connect(this.bus[bus].g);
+    if (rev) p.connect(this.bus[bus].w);
     o.start(t);
     o.stop(t + dur + 0.05);
   }
-  hiss(freq, dur, vol, type = 'lowpass', at = 0) {
+  hiss(freq, dur, vol, type = 'lowpass', at = 0, bus = 'nature') {
     const A = this.ctx, t = A.currentTime + at;
     const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain();
     s.buffer = this.noise;
@@ -103,8 +126,8 @@ export class Ambience {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f).connect(g).connect(this.out);
-    g.connect(this.rev);
+    s.connect(f).connect(g).connect(this.bus[bus].g);
+    g.connect(this.bus[bus].w);
     s.start(t, Math.random() * 2);
     s.stop(t + dur + 0.05);
   }
@@ -112,22 +135,22 @@ export class Ambience {
   bell(force = false) {
     if (!this.on) return;
     const h = this.hear(0, 40, 0, 150), v = (force ? 0.5 : 0.3) * (0.35 + 0.65 * h.g);
-    for (const [m, k, d] of [[0.5, 0.5, 9], [1, 1, 7.5], [1.19, 0.5, 6], [1.5, 0.35, 5], [2.01, 0.45, 4.2], [2.76, 0.22, 2.8], [4.07, 0.12, 1.7], [5.4, 0.07, 1]]) this.tone(174 * m, d, v * k * 0.42, { attack: 0.006, pan: h.pan });
-    this.hiss(900, 0.07, v * 0.3, 'lowpass');
+    for (const [m, k, d] of [[0.5, 0.5, 9], [1, 1, 7.5], [1.19, 0.5, 6], [1.5, 0.35, 5], [2.01, 0.45, 4.2], [2.76, 0.22, 2.8], [4.07, 0.12, 1.7], [5.4, 0.07, 1]]) this.tone(174 * m, d, v * k * 0.42, { attack: 0.006, pan: h.pan, bus: 'temple' });
+    this.hiss(900, 0.07, v * 0.3, 'lowpass', 0, 'temple');
   }
   knock(x, y, z, kind) {
     if (!this.on) return;
     const h = this.hear(x, y, z, 34);
     if (h.g < 0.03) return;
-    if (kind === 'horse') this.tone(190 + Math.random() * 60, 0.07, 0.22 * h.g, { to: 80, pan: h.pan }), this.hiss(1500, 0.03, 0.1 * h.g, 'bandpass');
-    else this.tone(90 + Math.random() * 20, 0.1, 0.16 * h.g, { to: 50, pan: h.pan });
+    if (kind === 'horse') this.tone(190 + Math.random() * 60, 0.07, 0.22 * h.g, { to: 80, pan: h.pan, bus: 'travel' }), this.hiss(1500, 0.03, 0.1 * h.g, 'bandpass', 0, 'travel');
+    else this.tone(90 + Math.random() * 20, 0.1, 0.16 * h.g, { to: 50, pan: h.pan, bus: 'travel' });
     // an axle creaks now and then
-    if (Math.random() < 0.16) this.tone(kind === 'horse' ? 420 : 250, 0.28, 0.02 * h.g, { type: 'sawtooth', to: (kind === 'horse' ? 520 : 330) + Math.random() * 60, attack: 0.08, pan: h.pan });
+    if (Math.random() < 0.16) this.tone(kind === 'horse' ? 420 : 250, 0.28, 0.02 * h.g, { type: 'sawtooth', to: (kind === 'horse' ? 520 : 330) + Math.random() * 60, attack: 0.08, pan: h.pan, bus: 'travel' });
   }
   burner(x, y, z) {
     if (!this.on) return;
     const h = this.hear(x, y, z, 48);
-    if (h.g > 0.04) this.hiss(620, 1.5, 0.3 * h.g, 'bandpass');
+    if (h.g > 0.04) this.hiss(620, 1.5, 0.3 * h.g, 'bandpass', 0, 'travel');
   }
   /** st: { hour, night, rain, wind, snow, sand, river: [x, z], fall: [x, y, z], burn, ear } */
   update(dt, st) {
@@ -171,7 +194,7 @@ export class Ambience {
       // little hti bells on the spire, stirred by the wind
       N.bell = (1.6 + Math.random() * 5) / (0.4 + st.wind);
       const h = this.hear(0, 90, 0, 80);
-      for (let i = 0; i < 3; i++) this.tone([1568, 1760, 2093, 2349, 2637][Math.floor(Math.random() * 5)], 1.6, 0.03 * (0.2 + h.g), { at: i * (0.1 + Math.random() * 0.2), pan: h.pan });
+      for (let i = 0; i < 3; i++) this.tone([1568, 1760, 2093, 2349, 2637][Math.floor(Math.random() * 5)], 1.6, 0.03 * (0.2 + h.g), { at: i * (0.1 + Math.random() * 0.2), pan: h.pan, bus: 'temple' });
     }
     if (N.gong <= 0) {
       N.gong = 38 + Math.random() * 30;

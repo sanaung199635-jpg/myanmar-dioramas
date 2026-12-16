@@ -180,14 +180,14 @@ export class Balloons {
     return best;
   }
   /** user launch: when the sky is full the oldest balloon drifts off */
-  release() {
+  release(type) {
     const active = this.list.filter((b) => b.state !== 'leave');
     const full = active.length >= this.cap;
     if (full) {
       const old = active.filter((b) => !b.followed && b.state === 'cruise').sort((a, b) => b.age - a.age)[0];
       if (old) (old.state = 'leave'), (old.t = 0);
     }
-    return { b: this.spawn(), full };
+    return { b: this.spawn(type ?? undefined), full };
   }
   get count() {
     return this.list.filter((b) => b.state !== 'leave').length;

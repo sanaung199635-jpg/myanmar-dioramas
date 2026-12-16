@@ -6,15 +6,16 @@ import { buildSource, SOURCE } from './source.js';
 import { buildTemples } from './temples.js';
 import { buildNature, Boats } from './nature.js';
 import { LightMap } from './lightmap.js';
-import { Balloons } from './balloons.js';
+import { Balloons, TYPES } from './balloons.js';
 import { Fx } from './fx.js';
 import { Crowd } from './people.js';
 import { newLook, lookAtHour, keyLight, buildSky, makeEnv } from './sky.js';
 import { Pipeline, QUALITY } from './pipeline.js';
 import { Rig, filmPose, FILM_LEN } from './camera.js';
-import { Ambience } from './audio.js';
+import { Ambience, MIX } from './audio.js';
 import { exportGLB, download } from './export.js';
-import { tr, nextLang, onLang } from './i18n.js';
+import { tr, nextLang, onLang, myNum, lang } from './i18n.js';
+import { PEOPLE, ROLES, STATUS, GREET, BEASTS, CARTS, CART_TX, BOAT, BALLOON, GUIDE } from './data.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -73,10 +74,13 @@ async function boot() {
     if (!w || !h) return;
     Object.assign(view, { w, h });
     const atHome = rig.mode === 'orbit' && !rig.fly && rig.goalH === rig.home.h && rig.cur.target.distanceTo(rig.home.target) < 1;
-    // the whole slab and its balloons must fit above the dock on any screen shape
-    const dock = Math.min(150, h * 0.22), top = Math.min(54, h * 0.07), free = h - dock - top;
+    // the whole slab and its balloons must fit between the title and the dock on any screen
+    // shape; with the interface hidden (or in the film) it takes the middle of the screen
+    const open = !document.body.classList.contains('bare') && !document.body.classList.contains('film');
+    const dock = open ? clamp(h - $('#dock').getBoundingClientRect().top + 6, 70, h * 0.46) : 24, top = open ? Math.min(58, h * 0.08) : 24, free = h - dock - top;
     rig.home.h = Math.max((326 * h) / free, (w < h ? 486 : 478) * (h / w));
-    rig.home.target.y = 0;
+    // lift the picture by half the difference: move the target down the screen's up axis
+    rig.home.target.y = -(((dock - top) / 2) * (rig.home.h / h)) / Math.cos(rig.home.el);
     camera.aspect = w / h;
     if (atHome) {
       rig.cur.target.copy(rig.home.target);
@@ -88,9 +92,9 @@ async function boot() {
   }
 
   // ---------------------------------------------------------------- state
-  const S = { hour: 6.5, speed: 0, paused: false, jump: null, snow: 0, depth: 0.6, wind: 0.3, cloud: false, mist: false, rain: false, breeze: false, sand: false, bow: false };
+  const S = { hour: 6.5, speed: 0, paused: false, jump: null, snow: 0, depth: 0.6, wind: 0.3, cloud: false, mist: false, rain: false, breeze: false, sand: false, bow: false, lamps: false };
   const cur = newLook();
-  const wx = { snow: 0, rain: 0, mist: 0, cloud: 0, sand: 0, over: 0, wind: 0.6, bow: 0, cover: 0 };
+  const wx = { snow: 0, rain: 0, mist: 0, cloud: 0, sand: 0, over: 0, wind: 0.6, bow: 0, cover: 0, lamps: 0 };
   const RATE = [0, 0.16, 0.45, 1];
   const COVER = [0, 0.62, 0.88, 1];
   let time = 0, quality = 'high', bowT = 0, quiet = false;
@@ -126,6 +130,7 @@ async function boot() {
     go('wind', 0.15 + S.wind * 1.5 + (S.breeze ? 0.45 : 0) + (S.sand ? 0.9 : 0) + (S.snow === 3 ? 0.35 : 0) + (S.rain ? 0.2 : 0), 0.5);
     if (bowT > 0) bowT -= dt;
     go('bow', (S.bow || bowT > 0) && !S.rain ? 1 - night * 0.55 : 0, 0.5);
+    go('lamps', S.lamps ? 1 : 0, 0.6);
     // snow builds up over 20-40 s, melts in about 20 s (rain washes it away faster)
     const cap = COVER[S.snow] * (0.45 + 0.55 * S.depth);
     if (wx.cover < cap) wx.cover = Math.min(cap, wx.cover + dt * (0.014 + 0.036 * wx.snow) * (wx.snow > 0.04 ? 1 : 0) * (S.rain ? 0.4 : 1));
@@ -167,13 +172,15 @@ async function boot() {
     hemi.intensity = cur.hemiI * (1 + over * 0.4 * (1 - night));
     scene.environmentIntensity = cur.env * (1 - over * 0.12);
     const E = G.uE.value;
-    E[1] = 0.35 + cur.lamp * 2.4 + over * 0.5;
-    E[2] = cur.win * 1.7 + over * 0.35;
-    E[3] = cur.temple * 1.1 + over * 0.3;
+    // the festival of lights: oil lamps on every temple, brighter windows and glowing balloons
+    const fest = wx.lamps * (0.3 + 0.7 * night);
+    E[1] = 0.35 + cur.lamp * 2.4 + over * 0.5 + fest * 2.6;
+    E[2] = cur.win * 1.7 + over * 0.35 + fest * 0.9;
+    E[3] = cur.temple * 1.1 + over * 0.3 + fest * 1.4;
     E[5] = 2.6;
-    G.uLampPow.value = cur.lamp + over * 0.12;
-    G.uFlood.value = cur.flood * 1.15;
-    balloons.glow = cur.glow + over * 0.15;
+    G.uLampPow.value = cur.lamp + over * 0.12 + fest * 0.7;
+    G.uFlood.value = cur.flood * 1.15 * (1 + fest * 0.5);
+    balloons.glow = cur.glow + over * 0.15 + fest * 0.5;
 
     // ---- sky, river, mist
     sky.uTop.value.copy(cur.top);
@@ -263,22 +270,34 @@ async function boot() {
     return best;
   }
 
+  // ---------------------------------------------------------------- who is who
+  const humans = crowd.actors.filter((a) => ['walk', 'kneel', 'offer', 'photo', 'look', 'sell'].includes(a.mode));
+  humans.forEach((a, i) => (a.who = PEOPLE[i]));
+  const beasts = crowd.actors.filter((a) => a.mode === 'roam' && BEASTS[a.beast]);
+  crowd.carts.forEach((c, i) => (c.info = CARTS[i]));
+  const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.9, 0.25) }));
+  marker.name = 'marker';
+  marker.visible = false;
+  scene.add(marker);
+
   // ---------------------------------------------------------------- interface
   const toastEl = $('#toast');
   let toastT = 0;
   /** t: [zh, en, my] */
-  function toast(t) {
-    toastEl.textContent = tr(t);
+  function toast(t, ms = 2800) {
+    toastEl.textContent = Array.isArray(t) ? tr(t) : t;
     toastEl.classList.add('show');
     clearTimeout(toastT);
-    toastT = setTimeout(() => toastEl.classList.remove('show'), 2800);
+    toastT = setTimeout(() => toastEl.classList.remove('show'), ms);
   }
   const press = (b, on) => {
     b.classList.toggle('on', !!on);
     b.setAttribute('aria-pressed', !!on);
   };
   const acts = (k) => $$(`[data-act="${k}"]`);
-  const calm = () => !S.snow && !S.rain && !S.cloud && !S.mist && !S.sand && !S.bow;
+  const calm = () => !S.snow && !S.rain && !S.cloud && !S.mist && !S.sand && !S.bow && !S.breeze;
+  let tour = null; // walk | aerial | ride | balloon | actor | cinema
+  let pop = null, curView = null, sel = null, userMuted = false;
   function sync() {
     const goal = S.jump ? S.jump.to : S.hour;
     $$('[data-hour], [data-tick]').forEach((b) => press(b, Math.abs((b.dataset.hour || b.dataset.tick) - goal) < 0.7));
@@ -286,61 +305,56 @@ async function boot() {
     $$('[data-wx]').forEach((b) => press(b, on[b.dataset.wx]));
     $$('[data-snow]').forEach((b) => press(b, +b.dataset.snow === S.snow));
     $$('[data-q]').forEach((b) => press(b, b.dataset.q === quality));
+    $$('[data-view]').forEach((b) => press(b, b.dataset.view === curView));
     const A = {
-      rain: S.rain, mist: S.mist, rotate: rig.auto, ride: tour === 'ride', walk: tour === 'walk', aerial: tour === 'aerial',
-      cinema: tour === 'cinema', followBalloon: tour === 'balloon', hideBalloons: !balloons.visible, mute: !audio.on, full: !!document.fullscreenElement,
+      rotate: rig.auto, walk: tour === 'walk', cinema: tour === 'cinema', followBalloon: tour === 'balloon' || tour === 'aerial', hideBalloons: !balloons.visible,
+      mute: !audio.on, full: !!document.fullscreenElement, lamps: S.lamps, guide: sel?.kind === 'guide',
     };
     for (const k in A) acts(k).forEach((b) => press(b, A[k]));
     press($('[data-pop="snow"]'), S.snow > 0);
     press($('[data-pop="sound"]'), audio.on);
-    press($('[data-pop="weather"]'), S.cloud || S.mist || S.rain || S.sand || S.breeze || S.bow);
-    press($('[data-pop="view"]'), !!tour && tour !== 'balloon');
-    press($('[data-pop="balloon"]'), tour === 'balloon');
+    press($('[data-pop="weather"]'), S.cloud || S.mist || S.sand || S.breeze || S.bow);
+    press($('[data-pop="view"]'), !!curView);
     $$('[data-pop]').forEach((b) => {
       b.classList.toggle('open', b.dataset.pop === pop);
       b.setAttribute('aria-expanded', b.dataset.pop === pop);
     });
     $('#play').classList.toggle('paused', S.paused);
-    for (const [id, v] of [['wind', S.wind], ['wind2', S.wind], ['depth', S.depth], ['volume', audio.vol]]) {
+    for (const [id, v] of [['wind', S.wind], ['wind2', S.wind], ['depth', S.depth], ['volume', audio.vol], ...MIX.map((k) => ['mix-' + k, audio.mix[k]])]) {
       const i = $('#' + id);
       i.value = Math.round(v * 100);
       i.parentElement.querySelector('output').textContent = i.value;
     }
   }
-  let pop = null;
+  const dockEl = $('#dock');
   function openPop(k) {
     pop = k;
     $$('.pop').forEach((p) => (p.hidden = p.id !== `pop-${k}`));
     document.body.classList.toggle('pop-open', !!k);
     if (!k) return;
-    const p = $(`#pop-${k}`), r = $(`[data-pop="${k}"]`).getBoundingClientRect(), d = $('#dock').getBoundingClientRect();
-    const w = p.offsetWidth / 2 + 10;
-    p.style.left = `${clamp(r.left + r.width / 2, w, view.w - w) - p.offsetWidth / 2}px`;
-    p.style.bottom = `${view.h - d.top + 8}px`;
+    if (k === 'launch') countText();
+    const p = $(`#pop-${k}`), r = $(`[data-pop="${k}"]`).getBoundingClientRect(), d = dockEl.getBoundingClientRect();
+    const w = p.offsetWidth;
+    p.style.left = `${clamp(r.left + r.width / 2 - w / 2, 12, view.w - w - 12)}px`;
+    p.style.bottom = `${view.h - d.top + 10}px`;
+    p.style.maxHeight = `${d.top - 24}px`;
+  }
+  function dockSlim() {
+    dockEl.classList.toggle('slim', window.innerWidth > 640 && window.innerWidth < 1100);
   }
 
   // ---- time
   const speedOf = (v) => (v <= 0 ? 0 : 0.1 * Math.pow(900, v / 100)); // game minutes per real second
+  const num = (n) => (lang === 'my' ? myNum(n) : String(n));
   function setSpeed(v) {
     S.speed = speedOf(v);
     const m = S.speed;
-    $('#speedOut').textContent = m === 0 ? tr(['静止', 'Stopped', 'ရပ်']) : `${m < 10 ? m.toFixed(1) : Math.round(m)} ${tr(['分/秒', 'min/s', 'မိနစ်/စက္ကန့်'])}`;
+    $('#speedOut').textContent = m === 0 ? tr(['静止', 'Stopped', 'ရပ်']) : `${num(m < 10 ? m.toFixed(1) : Math.round(m))} ${tr(['分/秒', 'min/s', 'မိနစ်/စက္ကန့်'])}`;
   }
-  $('#lang').addEventListener('click', () => {
-    openPop(null);
-    nextLang();
-    sync();
-  });
-  onLang(() => {
-    if (leaveT) leave.textContent = tr(leaveT);
-    fillCard();
-    setSpeed(+$('#speed').value);
-    toastEl.classList.remove('show');
-  });
   let shown = '';
   function showClock() {
     const m = Math.floor(S.hour * 60 + 0.02) % 1440;
-    const t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const t = num(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
     if (t === shown) return;
     shown = t;
     $('#now').textContent = t;
@@ -380,7 +394,15 @@ async function boot() {
         S.bow = !S.bow;
         bowT = 0;
         if (S.bow) (S.rain = false), toast(S.hour > 5.6 && S.hour < 18.3 ? ['雨后彩虹', 'A rainbow after the rain', 'သက်တံ'] : ['夜里的月虹，颜色较淡', 'A pale moonbow', 'လရောင်သက်တံ']);
-      } else S[k] = !S[k];
+      } else if (k in S) S[k] = !S[k];
+    },
+    lamps(on) {
+      S.lamps = on;
+      if (!on) return toast(['油灯渐渐熄灭', 'The lamps are put out', 'ဆီမီးများ ငြိမ်းသွားသည်']);
+      if (S.hour > 5.2 && S.hour < 18.2) set.hour(19.1, 3.2);
+      toast(['点灯节：每座佛塔都点起了油灯', 'Festival of lights: lamps glow on every temple', 'မီးထွန်းပွဲ: ဘုရားတိုင်းတွင် ဆီမီးများ ထွန်းထားသည်'], 3400);
+      for (let i = 0; i < 3; i++) setTimeout(() => S.lamps && launch(undefined, false), 900 + i * 1600);
+      ringBell(false);
     },
     quality(q) {
       quality = q;
@@ -401,53 +423,82 @@ async function boot() {
     },
   };
 
-  // ---------------------------------------------------------------- tours
-  let tour = null; // walk | aerial | ride | balloon | cinema
+  // ---------------------------------------------------------------- tours and following
   const leave = $('#leave');
   let leaveT = null;
-  function enter(k, label) {
+  /** keep: leave the card open (following what it shows) */
+  function enter(k, label, keep = false) {
     endTour(false);
     tour = k;
     rig.auto = false;
-    hideInfo();
+    if (!keep) deselect();
     openPop(null);
     leaveT = label;
     leave.textContent = tr(label);
     leave.hidden = false;
     $('#pad').hidden = k !== 'walk';
     document.body.classList.toggle('film', k === 'cinema');
+    if (k === 'cinema') resize();
     sync();
   }
   /** back = fly to the overview as well */
   function endTour(back = true) {
     if (rig.balloon) rig.balloon.followed = false;
     rig.balloon = null;
+    const was = tour;
     tour = null;
+    curView = null;
     leave.hidden = true;
     $('#pad').hidden = true;
     document.body.classList.remove('film');
+    if (was === 'cinema') resize();
     if (back) rig.orbit({ target: rig.home.target.clone(), az: rig.home.az, el: rig.home.el, h: rig.home.h }, 2.6);
     sync();
   }
-  leave.addEventListener('click', () => endTour());
+  leave.addEventListener('click', () => {
+    const following = tour === 'actor' || tour === 'balloon';
+    endTour();
+    if (following) deselect();
+  });
   const pick = () => {
     const l = balloons.list.filter((b) => b.state === 'rise' && b.y > 24 && b.y < 78);
-    return l[0] || balloons.list.filter((b) => b.state === 'cruise').sort((a, b) => a.rad - b.rad)[0] || launch();
+    return l[0] || balloons.list.filter((b) => b.state === 'cruise').sort((a, b) => a.rad - b.rad)[0] || launch(undefined, false);
   };
-  function launch(say = true) {
+  /** type: index into TYPES, -1 for a random one, undefined for the next in turn */
+  function launch(type, say = true) {
     balloons.visible = true;
-    const { b, full } = balloons.release();
+    const { b, full } = balloons.release(type === -1 ? Math.floor(Math.random() * TYPES.length) : type);
     if (say) toast(full ? ['天空已满，最早的一只飘走了', 'The sky is full, so the oldest balloon drifts away', 'ကောင်းကင်ပြည့်နေ၍ အစောဆုံးမီးပုံးပျံ ထွက်ခွာသွားသည်'] : [`${b.T.zh}正在充气升空`, `${b.T.en} is taking off`, `${b.T.my} တက်နေသည်`]);
+    countText();
+    sync();
     return b;
   }
-  function followBalloon(b) {
+  function countText() {
+    const n = balloons.count;
+    $('#count').textContent = tr([`天空中有 ${n} 个热气球（最多 ${balloons.cap} 个）`, `${n} balloons in the sky (up to ${balloons.cap})`, `ကောင်းကင်တွင် မီးပုံးပျံ ${myNum(n)} လုံး (အများဆုံး ${myNum(balloons.cap)})`]);
+  }
+  const STOP = ['退出跟随 · 拖动可环绕', 'Stop following · drag to circle round', 'နောက်လိုက်ခြင်း ရပ်ရန် · ဆွဲ၍ လှည့်ကြည့်ပါ'];
+  function followBalloon(b, card = true) {
     balloons.visible = true;
-    enter('balloon', ['退出跟随 · 拖动可环绕热气球', 'Stop following · drag to circle the balloon', 'ထွက်ရန် · ဆွဲ၍ လှည့်ကြည့်ပါ']);
+    enter('balloon', STOP, true);
     rig.balloon = b;
     b.followed = true;
     const p = new THREE.Vector3();
     rig.follow(() => ({ pos: p.copy(b.mesh.position).add({ x: 0, y: 3, z: 0 }), yaw: 0 }), { h: view.w < view.h ? 62 : 46, el: 16 * deg, fov: 28 }, 3);
-    toast([`正在跟随：${b.T.zh}`, `Following: ${b.T.en}`, b.T.my]);
+    if (card) showCard({ kind: 'balloon', b });
+  }
+  function followActor(a) {
+    enter('actor', STOP, true);
+    const p = new THREE.Vector3();
+    rig.follow(() => ({ pos: p.set(a.x, a.y + 1.6 * (a.s || 1), a.z), yaw: a.yaw }), { h: view.w < view.h ? 28 : 19, el: 22 * deg, fov: 26 }, 2.4);
+    if (a.who) showCard({ kind: 'person', a });
+    else if (a.beast) showCard({ kind: 'beast', a });
+  }
+  function followBoat(b) {
+    enter('actor', STOP, true);
+    const p = new THREE.Vector3();
+    rig.follow(() => ({ pos: p.copy(b.m.position).add({ x: 0, y: 1.5, z: 0 }), yaw: b.yaw || 0 }), { h: view.w < view.h ? 44 : 30, el: 20 * deg, fov: 28 }, 2.6);
+    showCard({ kind: 'boat', b });
   }
   const tours = {
     walk() {
@@ -455,8 +506,8 @@ async function boot() {
       rig.keys.clear();
       rig.first('walk', { x: 3, z: 92, y: 0, yaw: Math.PI, pitch: 0.12 }, null, 3.4);
     },
-    aerial() {
-      const b = balloons.list.filter((x) => x.state === 'cruise').sort((p, q) => Math.abs(p.rad - 96) - Math.abs(q.rad - 96))[0] || pick();
+    aerial(b) {
+      b = b || balloons.list.filter((x) => x.state === 'cruise').sort((p, q) => Math.abs(p.rad - 96) - Math.abs(q.rad - 96))[0] || pick();
       balloons.visible = true;
       enter('aerial', ['离开热气球 · 拖动环顾四周', 'Leave the balloon · drag to look around', 'ထွက်ရန် · ဆွဲ၍ ပတ်လည်ကြည့်ပါ']);
       rig.balloon = b;
@@ -465,12 +516,11 @@ async function boot() {
       rig.first('aerial', { yaw: Math.atan2(-p.x, -p.z), pitch: -0.42 }, () => ({ pos: b.mesh.position }), 3.6);
       toast(['登上热气球，俯瞰万塔之城', 'Aboard a balloon above the temples', 'မီးပုံးပျံပေါ်မှ ပုဂံရှုခင်း']);
     },
-    ride() {
-      const c = crowd.carts[0];
-      enter('ride', ['离开马车 · 拖动转动视角，滚轮调整距离', 'Leave the carriage · drag to turn, scroll to zoom', 'ထွက်ရန် · ဆွဲ၍ လှည့်ပါ၊ ဘီးဖြင့် ချဲ့ပါ']);
+    ride(c = crowd.carts[0]) {
+      enter('ride', ['离开马车 · 拖动转动视角，滚轮调整距离', 'Leave the cart · drag to turn, scroll to zoom', 'ထွက်ရန် · ဆွဲ၍ လှည့်ပါ၊ ဘီးဖြင့် ချဲ့ပါ']);
       const p = new THREE.Vector3();
       rig.follow(() => ({ pos: p.set(c.x, c.y + 4.4, c.z), yaw: c.yaw }), { h: 15, el: 15 * deg, az: -0.55, fov: 40, chase: true }, 3.2);
-      toast(['跟随马车环游佛塔', 'Touring the temples by horse cart', 'မြင်းလှည်းဖြင့် ဘုရားများကို လှည့်လည်ခြင်း']);
+      toast(c.beast === 'ox' ? ['坐上牛车，慢慢穿过村庄', 'Riding the ox cart through the village', 'နွားလှည်းဖြင့် ရွာကို ဖြတ်သွားခြင်း'] : ['跟随马车环游佛塔', 'Touring the temples by horse cart', 'မြင်းလှည်းဖြင့် ဘုရားများကို လှည့်လည်ခြင်း']);
     },
     cinema() {
       enter('cinema', ['退出电影模式', 'Leave the film', 'ရုပ်ရှင်ပုံစံမှ ထွက်ရန်']);
@@ -483,172 +533,81 @@ async function boot() {
     },
   };
 
+  // ---------------------------------------------------------------- big images and models
   const wait = () => new Promise((r) => setTimeout(r, 60));
   async function shoot(w) {
     if (quiet) return;
     quiet = true;
+    const mk = marker.visible;
+    marker.visible = false;
     try {
       const a = view.w / view.h, W = a >= 1 ? w : Math.round(w * a), H = a >= 1 ? Math.round(w / a) : w;
       toast([`正在渲染 ${W}×${H} 高清截图…`, `Rendering a ${W}×${H} image…`, `${W}×${H} ဓာတ်ပုံကို ပြင်ဆင်နေသည်…`]);
       await wait();
       const blob = await pipe.capture(look, W, H);
       if (!blob) throw new Error('empty image');
-      download(blob, `mini-bagan-${shown.replace(':', '')}-${W}x${H}.png`);
+      download(blob, `mini-bagan-${shown.replace(/[^0-9၀-၉]/g, '')}-${W}x${H}.png`);
       toast(['截图已保存到下载文件夹', 'Image saved to your downloads folder', 'ဓာတ်ပုံကို ဒေါင်းလုဒ်ဖိုင်တွဲတွင် သိမ်းပြီးပါပြီ']);
     } catch (e) {
       console.error(e);
       toast(['显存不足，无法渲染这个尺寸，请换小一号', 'Not enough graphics memory for this size. Try a smaller one.', 'ဂရပ်ဖစ်မှတ်ဉာဏ် မလုံလောက်ပါ။ ပိုသေးသောအရွယ်ကို ရွေးပါ။']);
       pipe.build();
     }
+    marker.visible = mk;
     quiet = false;
   }
-  async function glb(all) {
-    if (quiet) return;
+  const GLB = {
+    ananda: { roots: () => [temples.ananda], file: 'ananda-temple.glb', say: ['正在导出阿南达寺…', 'Exporting Ananda Temple…', 'အာနန္ဒာဘုရားကို ထုတ်ယူနေသည်…'] },
+    balloons: { roots: () => balloons.list.map((b) => b.mesh), file: 'bagan-balloons.glb', say: ['正在导出天上的热气球…', 'Exporting the balloons in the sky…', 'မီးပုံးပျံများကို ထုတ်ယူနေသည်…'] },
+    all: { roots: () => [scene], file: 'mini-bagan.glb', say: ['正在打包整个沙盘，大约需要十几秒…', 'Packing the whole scene, this takes some seconds…', 'မြင်ကွင်းတစ်ခုလုံးကို ထုပ်ပိုးနေသည်…'] },
+  };
+  async function glb(kind) {
+    const G2 = GLB[kind];
+    if (quiet || !G2) return;
     quiet = true;
-    $$('[data-act^="glb"]').forEach((b) => (b.disabled = true));
-    toast(all ? ['正在打包整个沙盘，大约需要十几秒…', 'Packing the whole scene, this takes some seconds…', 'မြင်ကွင်းတစ်ခုလုံးကို ထုပ်ပိုးနေသည်…'] : ['正在导出阿南达寺…', 'Exporting Ananda Temple…', 'အာနန္ဒာဘုရားကို ထုတ်ယူနေသည်…']);
+    $$('[data-glb]').forEach((b) => (b.disabled = true));
+    toast(G2.say);
     await wait();
     try {
-      const skip = ['sky', 'footprints', 'snow drifts', ...(all ? ['grass', 'dry grass', 'loose bricks'] : [])];
-      const blob = await exportGLB(all ? [scene] : [temples.ananda], { skip });
-      download(blob, all ? 'mini-bagan.glb' : 'ananda-temple.glb');
+      const skip = ['sky', 'footprints', 'snow drifts', 'marker', ...(kind === 'all' ? ['grass', 'dry grass', 'loose bricks'] : [])];
+      const blob = await exportGLB(G2.roots(), { skip });
+      download(blob, G2.file);
       const mb = `${(blob.size / 1048576).toFixed(1)} MB`;
-      toast([`GLB 已保存（${mb}）`, `GLB saved (${mb})`, `GLB သိမ်းပြီးပါပြီ (${mb})`]);
+      toast([`GLB 已保存（${mb}）`, `GLB saved (${mb})`, `GLB သိမ်းပြီးပါပြီ (${num(mb)})`]);
     } catch (e) {
       console.error(e);
       toast(['导出失败，请检查网络后重试', 'Export failed. Check your connection and try again.', 'ထုတ်ယူ၍မရပါ။ အင်တာနက်ကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။']);
     }
-    $$('[data-act^="glb"]').forEach((b) => (b.disabled = false));
+    $$('[data-glb]').forEach((b) => (b.disabled = false));
     quiet = false;
   }
 
-  let heard = false;
-  const act = {
-    rain: () => set.rain(!S.rain),
-    mist: () => set.wx('mist'),
-    launch: () => void launch(),
-    fleet() {
-      balloons.visible = true;
-      toast(['热气球群升空', 'A fleet of balloons takes off', 'မီးပုံးပျံအုပ်စု တက်နေသည်']);
-      for (let i = 0; i < 6; i++) setTimeout(() => balloons.release(), i * 1500);
-    },
-    followBalloon: () => (tour === 'balloon' ? endTour() : followBalloon(pick())),
-    hideBalloons() {
-      balloons.visible = !balloons.visible;
-      if (!balloons.visible && rig.balloon) endTour();
-      toast(balloons.visible ? ['热气球回来了', 'The balloons are back', 'မီးပုံးပျံများ ပြန်လာပြီ'] : ['热气球已隐藏', 'Balloons hidden', 'မီးပုံးပျံများကို ဖျောက်ထားသည်']);
-    },
-    walk: () => (tour === 'walk' ? endTour() : tours.walk()),
-    aerial: () => (tour === 'aerial' ? endTour() : tours.aerial()),
-    ride: () => (tour === 'ride' ? endTour() : tours.ride()),
-    cinema: () => (tour === 'cinema' ? endTour() : tours.cinema()),
-    bell() {
-      if (!audio.on) audio.start();
-      heard = true;
-      audio.next.gong = 40;
-      audio.bell(true);
-      toast(['阿南达寺的钟声', 'The bell of Ananda', 'အာနန္ဒာဘုရား ခေါင်းလောင်းသံ']);
-    },
-    mute() {
-      heard = true;
-      toast(audio.toggle() ? ['环境音已开启', 'Ambient sound on', 'သဘာဝအသံ ဖွင့်ထားသည်'] : ['已静音', 'Muted', 'အသံပိတ်ထားသည်']);
-    },
-    rotate() {
-      const on = !rig.auto;
-      if (tour) endTour();
-      rig.auto = on;
-    },
-    home() {
-      rig.auto = false;
-      hideInfo();
-      endTour();
-    },
-    shot: () => void shoot(3840),
-    shot8k: () => void shoot(7680),
-    glbAll: () => void glb(true),
-    glbTemple: () => void glb(false),
-    full() {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => toast(['此浏览器不允许全屏', 'This browser does not allow full screen', 'ဤဘရောက်ဇာတွင် မျက်နှာပြင်အပြည့် မရနိုင်ပါ']));
-      else toast(['此浏览器不允许全屏', 'This browser does not allow full screen', 'ဤဘရောက်ဇာတွင် မျက်နှာပြင်အပြည့် မရနိုင်ပါ']);
-    },
-  };
-  document.addEventListener('fullscreenchange', sync);
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    const d = b.dataset;
-    if (d.act) act[d.act]();
-    else if (d.wx) set.wx(d.wx);
-    else if (d.snow) set.snow(+d.snow);
-    else if (d.hour) set.hour(+d.hour);
-    else if (d.tick) set.hour(+d.tick);
-    else if (d.q) set.quality(d.q);
-    else if (d.pop) {
-      openPop(pop === d.pop ? null : d.pop);
-      if (d.pop === 'snow' && pop && !S.snow) set.snow(2); // one click is enough to make it snow
-      if (d.pop === 'sound' && pop && !audio.on) audio.start();
-    } else return;
-    sync();
-  });
+  // ---------------------------------------------------------------- sound
+  try {
+    userMuted = localStorage.getItem('bagan-mute') === '1';
+  } catch (e) { /* private mode */ }
   // sound may only begin after the visitor's first action
-  window.addEventListener('pointerup', () => {
-    if (heard) return;
-    heard = true;
-    audio.start();
-    sync();
-  });
-  $('#play').addEventListener('click', () => {
-    S.paused = !S.paused;
-    sync();
-  });
-  $('#hour').addEventListener('input', (e) => {
-    S.jump = null;
-    S.hour = Math.min(23.99, +e.target.value);
-    sync();
-  });
-  $('#speed').addEventListener('input', (e) => setSpeed(+e.target.value));
-  for (const id of ['wind', 'wind2']) $('#' + id).addEventListener('input', (e) => ((S.wind = e.target.value / 100), sync()));
-  $('#depth').addEventListener('input', (e) => ((S.depth = e.target.value / 100), sync()));
-  $('#volume').addEventListener('input', (e) => {
-    heard = true;
-    if (!audio.on) audio.start();
-    audio.setVolume(e.target.value / 100);
-    sync();
-  });
-  const bare = (on) => {
-    document.body.classList.toggle('bare', on);
-    if (on) openPop(null);
+  const wake = () => {
+    if (!userMuted && !audio.on) audio.setOn(true), sync();
   };
-  $('#hide').addEventListener('click', () => (bare(true), toast(['界面已隐藏，按 H 或点右上角恢复', 'Interface hidden: press H or the top-right corner to bring it back', 'H ကိုနှိပ်ပါ သို့မဟုတ် ညာဘက်အပေါ်ထောင့်ကို နှိပ်၍ ပြန်ဖော်ပါ'])));
-  $('#show').addEventListener('click', () => bare(false));
-  for (const b of $$('.pad button')) {
-    b.addEventListener('pointerdown', (e) => (e.preventDefault(), rig.keys.add(b.dataset.k)));
-    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => rig.keys.delete(b.dataset.k));
+  window.addEventListener('pointerdown', wake, { once: true });
+  window.addEventListener('keydown', wake, { once: true });
+  function setMute(m) {
+    userMuted = m;
+    audio.setOn(!m);
+    try {
+      localStorage.setItem('bagan-mute', m ? '1' : '0');
+    } catch (e) { /* private mode */ }
+    toast(m ? ['环境音已关闭', 'Sound off', 'အသံ ပိတ်ထားသည်'] : ['环境音已开启', 'Sound on', 'အသံ ဖွင့်ထားသည်']);
   }
-  const WALK = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'];
-  window.addEventListener('keydown', (e) => {
-    const k = e.key.toLowerCase();
-    if (tour === 'walk' && WALK.includes(k)) {
-      rig.keys.add(k);
-      return e.preventDefault();
-    }
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input')) return;
-    if ('1234'.includes(k)) set.hour([6.5, 12, 17.5, 20][+k - 1]);
-    else if (k === 's') set.snow((S.snow + 1) % 4);
-    else if (k === 'r') act.rain();
-    else if (k === 'f') act.mist();
-    else if (k === 'b') act.launch();
-    else if (k === 'c') act.cinema();
-    else if (k === 'h') bare(!document.body.classList.contains('bare'));
-    else if (k === '0' || k === 'escape') pop ? openPop(null) : act.home();
-    else return;
-    sync();
-  });
-  window.addEventListener('keyup', (e) => rig.keys.delete(e.key.toLowerCase()));
-  window.addEventListener('blur', () => rig.keys.clear());
+  function ringBell(say = true) {
+    if (!audio.on && !userMuted) audio.setOn(true);
+    audio.next.gong = 40;
+    audio.bell(true);
+    if (say) toast(['阿南达寺的钟声', 'The bell of Ananda', 'အာနန္ဒာဘုရား ခေါင်းလောင်းသံ']);
+  }
 
-  // ---------------------------------------------------------------- click to look closer
+  // ---------------------------------------------------------------- places
   const boxAt = (x, z, r, y0, y1) => new THREE.Box3(new THREE.Vector3(x - r, y0, z - r), new THREE.Vector3(x + r, y1, z + r));
   const mark = (l, ht, h, o) => ({ b: boxAt(l.x, l.z, l.r * 0.82, l.h, l.h + ht), at: [l.x, l.h + ht * 0.42, l.z], h, ...o });
   const A0 = ANANDA.h;
@@ -676,60 +635,424 @@ async function boot() {
       }[s.kind],
     })),
   ];
-  const info = $('#info');
-  let card = null;
-  function fillCard() {
-    if (!card) return;
-    info.querySelector('b').textContent = tr([card.zh, card.en, card.my]);
-    info.querySelector('p').textContent = tr(card.tx);
+  const ID = { 阿南达寺金塔: 'spire', 阿南达寺: 'ananda', 南门廊: 'porch', 东门廊: 'eporch', 达玛央吉寺: 'dhamma', 苏拉玛尼寺: 'sula', 他冰瑜寺: 'that', 瑞山陀塔: 'sanda', 瑞西光塔: 'zigon', 江畔小塔: 'hill', 江水源头: 'spring', 江水飞瀑: 'falls', 热气球起飞场: 'field', 木屋村庄: 'village' };
+  for (const s of SPOTS) {
+    s.id = ID[s.zh] || 'other';
+    s.k = ['spring', 'falls'].includes(s.id) ? 'river' : s.id === 'village' ? 'village' : s.id === 'field' ? 'balloon' : 'temple';
+    s.act = ['ananda', 'spire', 'porch', 'eporch'].includes(s.id) ? 'bell' : s.id === 'field' ? 'launch' : null;
   }
-  function hideInfo() {
-    info.hidden = true;
-  }
-  info.querySelector('.x').addEventListener('click', () => (hideInfo(), act.home()));
-  const ray = new THREE.Raycaster(), hitP = new THREE.Vector3(), ndc = new THREE.Vector2();
+  const spotById = (id) => SPOTS.find((s) => s.id === id);
+  const KIND = {
+    temple: ['蒲甘古寺', 'Temples of Bagan', 'ပုဂံဘုရားများ'],
+    river: ['伊洛瓦底江', 'The Irrawaddy', 'ဧရာဝတီမြစ်'],
+    village: ['蒲甘人家', 'Life in Bagan', 'ပုဂံ ဒေသခံဘဝ'],
+    balloon: ['热气球', 'Balloons', 'မီးပုံးပျံ'],
+  };
+
+  // ---------------------------------------------------------------- picking
+  const ray = new THREE.Raycaster(), hitP = new THREE.Vector3(), ndc = new THREE.Vector2(), pc = new THREE.Vector3(), tp = new THREE.Vector3();
   function pickAt(x, y) {
     ray.setFromCamera(ndc.set((x / view.w) * 2 - 1, 1 - (y / view.h) * 2), camera);
-    let best = null, bd = Infinity;
-    if (balloons.visible) for (const b of balloons.list) {
-      const c = b.mesh.position.clone();
-      c.y += 7;
-      const d = ray.ray.distanceToPoint(c), along = c.sub(ray.ray.origin).dot(ray.ray.direction);
-      if (d < 8.5 && along > 0 && along < bd) (bd = along), (best = { balloon: b });
-    }
-    for (const c of crowd.carts.slice(0, 2)) {
-      const p = new THREE.Vector3(c.x, c.y + 3, c.z), d = ray.ray.distanceToPoint(p), along = p.sub(ray.ray.origin).dot(ray.ray.direction);
-      if (d < 4.2 && along > 0 && along < bd) (bd = along), (best = { cart: c });
-    }
+    const o = ray.ray.origin, d = ray.ray.direction;
+    const px = (2 * Math.tan((camera.fov * deg) / 2)) / view.h; // size of a pixel at one unit away
+    // the nearest building the ray meets hides the people behind it
+    let wall = Infinity, spot = null;
     for (const s of SPOTS) {
       if (!ray.ray.intersectBox(s.b, hitP)) continue;
-      const d = hitP.distanceTo(ray.ray.origin);
-      if (d < bd) (bd = d), (best = { spot: s });
+      const dd = hitP.distanceTo(o);
+      if (dd < wall) (wall = dd), (spot = s);
     }
-    return best;
+    let best = null, bd = Infinity;
+    const near = (c, r, hit, slack = 8) => {
+      const along = pc.copy(c).sub(o).dot(d);
+      if (along <= 0 || along >= bd || along > wall + slack) return;
+      if (ray.ray.distanceToPoint(c) > Math.max(r, along * px * 7)) return;
+      bd = along;
+      best = hit;
+    };
+    if (balloons.visible) for (const b of balloons.list) near(tp.copy(b.mesh.position).setY(b.mesh.position.y + 7), 8.5, { kind: 'balloon', b }, 1e9);
+    for (const c of crowd.carts) near(tp.set(c.x, c.y + 2.6, c.z), 3.2, { kind: 'cart', c });
+    for (const b of boats.list) if (b.m.visible) near(tp.copy(b.m.position).setY(b.m.position.y + 1), 4, { kind: 'boat', b });
+    for (const a of humans) near(tp.set(a.x, a.y + 1.7 * a.s, a.z), 1.4, { kind: 'person', a });
+    for (const a of beasts) near(tp.set(a.x, a.y + 1, a.z), 1.6, { kind: 'beast', a });
+    return best || (spot && { kind: 'spot', s: spot });
   }
-  rig.onHover = (x, y) => canvas.classList.toggle('hot', rig.mode === 'orbit' && !!pickAt(x, y));
+  const tm = new THREE.Vector3();
+  function markAt(h, out) {
+    if (h.kind === 'person') return out.set(h.a.x, h.a.y + 3.7 * h.a.s, h.a.z);
+    if (h.kind === 'beast') return out.set(h.a.x, h.a.y + 2.8, h.a.z);
+    if (h.kind === 'cart') return out.set(h.c.x, h.c.y + 6.4, h.c.z);
+    if (h.kind === 'boat') return h.b.m.visible ? out.copy(h.b.m.position).setY(h.b.m.position.y + 4) : null;
+    if (h.kind === 'balloon') return h.b.gone ? null : out.copy(h.b.mesh.position).setY(h.b.mesh.position.y + 18);
+    return null;
+  }
+  function placeMarker() {
+    const m = sel && tour !== 'cinema' && tour !== 'walk' && tour !== 'aerial' ? markAt(sel, tm) : null;
+    marker.visible = !!m;
+    if (!m) return;
+    const k = clamp(rig.dist * 0.011, 0.6, 4.5);
+    marker.position.copy(m).y += k * (0.6 + Math.sin(time * 3) * 0.35);
+    marker.scale.set(k, k * 1.5, k);
+    marker.rotation.y = time * 1.6;
+  }
+
+  // ---------------------------------------------------------------- the card
+  const cardEl = $('#card');
+  const C = { kicker: $('.card-kicker'), title: $('.card-title'), sub: $('.card-sub'), meta: $('.card-meta'), body: $('.card-body'), acts: $('.card-actions') };
+  const stateOf = (b) => (b.state === 'inflate' ? 'inflate' : b.state === 'leave' ? 'leave' : b.state === 'cruise' ? 'cruise' : 'rise');
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const metaRow = (k, v, cls = '') => `<div><dt>${esc(tr(k))}</dt><dd class="${cls}">${esc(v)}</dd></div>`;
+  const btn = (id, t) => `<button data-card="${id}">${esc(tr(t))}</button>`;
+  const L = {
+    follow: ['跟随', 'Follow', 'လိုက်ကြည့်'],
+    greet: ['打招呼', 'Say hello', 'နှုတ်ဆက်'],
+    again: ['再放一个同款', 'Launch another', 'နောက်တစ်လုံး လွှတ်'],
+    board: ['登上吊篮', 'Climb aboard', 'တက်စီး'],
+    ride: ['坐上去', 'Ride along', 'လိုက်စီး'],
+    bell: ['敲寺钟', 'Ring the bell', 'ခေါင်းလောင်းထိုး'],
+    launch: ['放飞一个热气球', 'Launch a balloon', 'မီးပုံးပျံ လွှတ်'],
+    doing: ['正在', 'Now', 'ယခု'],
+    role: ['身份', 'Role', 'အဆင့်'],
+    from: ['来自', 'From', 'မှ'],
+    age: ['年龄', 'Age', 'အသက်'],
+    height: ['高度', 'Height', 'အမြင့်'],
+    state: ['状态', 'State', 'အခြေအနေ'],
+    driver: ['车夫', 'Driver', 'လှည်းသမား'],
+    heading: ['航向', 'Heading', 'ဦးတည်ရာ'],
+  };
+  const ageText = (n) => tr([`${n} 岁`, `${n}`, `${myNum(n)} နှစ်`]);
+  const heightOf = (b) => `${num(Math.max(0, Math.round((b.mesh.position.y - terrainY(b.mesh.position.x, b.mesh.position.z)) * 2.4)))} ${tr(['米', 'm', 'မီတာ'])}`;
+  const headingOf = (b) => tr(b.sp > 0 ? BOAT.down : BOAT.up);
+  function renderCard() {
+    if (!sel) return;
+    let html = '';
+    C.sub.textContent = '';
+    C.meta.innerHTML = '';
+    if (sel.kind === 'spot') {
+      const s = sel.s;
+      C.kicker.textContent = tr(KIND[s.k]);
+      C.title.textContent = tr([s.zh, s.en, s.my]);
+      C.body.innerHTML = `<p>${esc(tr(s.tx))}</p>`;
+      html = s.act ? btn(s.act, L[s.act]) : '';
+    } else if (sel.kind === 'person') {
+      const p = sel.a.who;
+      C.kicker.textContent = tr(ROLES[p.role]);
+      C.title.textContent = tr(p.name);
+      C.sub.textContent = tr(['蒲甘平原上的人物 · 虚构', 'A fictional figure on the plain', 'ပုဂံလွင်ပြင်ရှိ စိတ်ကူးယဉ် ဇာတ်ကောင်']);
+      C.meta.innerHTML = metaRow(L.doing, tr(STATUS[p.status])) + metaRow(L.from, tr(p.home)) + metaRow(L.age, ageText(p.age)) + metaRow(L.role, tr(ROLES[p.role]));
+      C.body.innerHTML = `<p>${esc(tr(p.bio))}</p>`;
+      html = btn('follow', L.follow) + btn('greet', L.greet);
+    } else if (sel.kind === 'beast') {
+      const B = BEASTS[sel.a.beast];
+      C.kicker.textContent = tr(['平原上的动物', 'Animals of the plain', 'လွင်ပြင်ရှိ တိရစ္ဆာန်']);
+      C.title.textContent = tr(B.name);
+      C.body.innerHTML = `<p>${esc(tr(B.tx))}</p>`;
+      html = btn('follow', L.follow);
+    } else if (sel.kind === 'cart') {
+      const c = sel.c;
+      C.kicker.textContent = tr(['蒲甘的车', 'Carts of Bagan', 'ပုဂံ လှည်း']);
+      C.title.textContent = tr(c.info.name);
+      C.meta.innerHTML = metaRow(L.driver, tr(c.info.driver)) + metaRow(L.doing, tr(c.info.status));
+      C.body.innerHTML = `<p>${esc(tr(CART_TX[c.beast === 'ox' ? 'ox' : 'horse']))}</p>`;
+      html = btn('ride', L.ride);
+    } else if (sel.kind === 'boat') {
+      C.kicker.textContent = tr(KIND.river);
+      C.title.textContent = tr(BOAT.name);
+      C.meta.innerHTML = metaRow(L.heading, headingOf(sel.b), 'live');
+      C.body.innerHTML = `<p>${esc(tr(BOAT.tx))}</p>`;
+      html = btn('follow', L.follow);
+    } else if (sel.kind === 'balloon') {
+      const b = sel.b;
+      C.kicker.textContent = tr(BALLOON.kicker);
+      C.title.textContent = tr([b.T.zh, b.T.en, b.T.my]);
+      C.meta.innerHTML = metaRow(L.state, tr(BALLOON.state[stateOf(b)]), 'live') + metaRow(L.height, heightOf(b), 'live2');
+      C.body.innerHTML = `<p>${esc(tr(BALLOON.tx))}</p>`;
+      html = btn('follow', L.follow) + btn('board', L.board) + btn('again', L.again);
+    } else if (sel.kind === 'guide') {
+      C.kicker.textContent = tr(GUIDE.kicker);
+      C.title.textContent = tr(GUIDE.title);
+      C.sub.textContent = tr(GUIDE.sub);
+      C.body.innerHTML = GUIDE.tx.map((t) => `<p>${esc(tr(t))}</p>`).join('') + `<p class="card-label">${esc(tr(GUIDE.go))}</p>`;
+      html = ['ananda', 'sanda', 'that', 'field', 'village', 'falls', 'ride', 'walk'].map((v) => `<button data-view="${v}">${esc($(`#pop-view [data-view="${v}"]`).textContent)}</button>`).join('') + btn('cinema', ['看一段电影', 'Watch the film', 'ရုပ်ရှင်ကြည့်']);
+    }
+    C.acts.innerHTML = html;
+    C.acts.hidden = !html;
+  }
+  setInterval(() => {
+    if (!sel || !cardEl.classList.contains('show')) return;
+    const live = C.meta.querySelector('.live'), live2 = C.meta.querySelector('.live2');
+    if (sel.kind === 'boat' && live) live.textContent = headingOf(sel.b);
+    if (sel.kind === 'balloon') {
+      if (sel.b.gone) return deselect();
+      if (live) live.textContent = tr(BALLOON.state[stateOf(sel.b)]);
+      if (live2) live2.textContent = heightOf(sel.b);
+    }
+  }, 300);
+  function showCard(s) {
+    sel = s;
+    renderCard();
+    cardEl.classList.add('show');
+    cardEl.scrollTop = 0;
+    sync();
+  }
+  function deselect() {
+    sel = null;
+    cardEl.classList.remove('show');
+    sync();
+  }
+  $('.card-close').addEventListener('click', () => {
+    if (tour === 'actor' || tour === 'balloon') endTour();
+    deselect();
+  });
+  C.acts.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || !b.dataset.card || !sel) return;
+    const k = b.dataset.card;
+    if (k === 'follow') {
+      if (sel.kind === 'balloon') followBalloon(sel.b);
+      else if (sel.kind === 'boat') followBoat(sel.b);
+      else followActor(sel.a);
+    } else if (k === 'greet') {
+      const p = sel.a.who;
+      toast(GREET[p.role === 'monk' || p.role === 'novice' || p.role === 'seller' ? p.role : p.foreign ? 'foreign' : 'other'], 3200);
+    } else if (k === 'again') launch(TYPES.indexOf(sel.b.T));
+    else if (k === 'board') tours.aerial(sel.b);
+    else if (k === 'ride') tours.ride(sel.c);
+    else if (k === 'bell') ringBell();
+    else if (k === 'launch') launch();
+    else if (k === 'cinema') act.cinema();
+  });
+  function flyToSpot(s, el) {
+    rig.orbit({ target: new THREE.Vector3(...s.at), h: s.h * (view.w < view.h ? 1.5 : 1), el: (el ?? s.el ?? 25) * deg, ...(s.az === undefined ? {} : { az: s.az * deg }) }, 2);
+  }
+  function select(h) {
+    if (!h) return deselect();
+    rig.auto = false;
+    curView = null;
+    if (h.kind === 'balloon') return followBalloon(h.b);
+    if (tour) endTour(false);
+    if (h.kind === 'spot') flyToSpot(h.s);
+    else {
+      const p = h.kind === 'cart' ? [h.c.x, h.c.y + 2, h.c.z] : h.kind === 'boat' ? [h.b.m.position.x, WATER + 2, h.b.m.position.z] : [h.a.x, h.a.y + 1.5, h.a.z];
+      rig.orbit({ target: new THREE.Vector3(...p), h: Math.min(rig.cur.h, view.w < view.h ? 52 : 36), el: clamp(rig.cur.el, 16 * deg, 40 * deg) }, 1.6);
+    }
+    showCard(h);
+  }
+
+  // ---------------------------------------------------------------- views
+  const HV = HOUSES.reduce((v, [x, z]) => v.add(new THREE.Vector3(x / HOUSES.length, 0, z / HOUSES.length)), new THREE.Vector3());
+  HV.y = terrainY(HV.x, HV.z) + 4;
+  function goView(name) {
+    openPop(null);
+    deselect();
+    rig.auto = false;
+    if (name === 'ride') tours.aerial();
+    else if (name === 'cart') tours.ride();
+    else if (name === 'walk') tours.walk();
+    else if (name === 'monk') {
+      const m = humans.filter((a) => a.mode === 'walk' && (a.who.role === 'monk' || a.who.role === 'novice'));
+      followActor(m[Math.floor(Math.random() * m.length)]);
+    } else {
+      if (tour) endTour(false);
+      if (name === 'above') rig.orbit({ target: rig.home.target.clone().setY(14), az: rig.cur.az, el: 80 * deg, h: rig.home.h * (view.w < view.h ? 1.05 : 0.86) }, 2.4);
+      else if (name === 'village') rig.orbit({ target: HV.clone(), el: 26 * deg, az: 30 * deg, h: view.w < view.h ? 150 : 104 }, 2.2);
+      else if (spotById(name)) flyToSpot(spotById(name), name === 'spire' ? 10 : undefined);
+    }
+    curView = name;
+    sync();
+  }
+
+  // ---------------------------------------------------------------- buttons
+  const act = {
+    rain: () => set.rain(!S.rain),
+    mist: () => set.wx('mist'),
+    launch: () => void launch(),
+    fleet() {
+      balloons.visible = true;
+      toast(['热气球群升空', 'A fleet of balloons takes off', 'မီးပုံးပျံအုပ်စု တက်နေသည်']);
+      for (let i = 0; i < 6; i++) setTimeout(() => launch(undefined, false), i * 1500);
+    },
+    followBalloon: () => (tour === 'balloon' || tour === 'aerial' ? (endTour(), deselect()) : followBalloon(pick())),
+    hideBalloons() {
+      balloons.visible = !balloons.visible;
+      if (!balloons.visible && rig.balloon) endTour();
+      if (!balloons.visible && sel?.kind === 'balloon') deselect();
+      toast(balloons.visible ? ['热气球回来了', 'The balloons are back', 'မီးပုံးပျံများ ပြန်လာပြီ'] : ['热气球已隐藏', 'Balloons hidden', 'မီးပုံးပျံများကို ဖျောက်ထားသည်']);
+    },
+    lamps: () => set.lamps(!S.lamps),
+    walk: () => (tour === 'walk' ? endTour() : tours.walk()),
+    aerial: () => (tour === 'aerial' ? endTour() : tours.aerial()),
+    ride: () => (tour === 'ride' ? endTour() : tours.ride()),
+    cinema: () => (tour === 'cinema' ? endTour() : tours.cinema()),
+    guide() {
+      if (sel?.kind === 'guide') return deselect();
+      if (tour === 'actor' || tour === 'balloon') endTour(false);
+      showCard({ kind: 'guide' });
+    },
+    bell: () => ringBell(),
+    mute: () => setMute(audio.on),
+    rotate() {
+      const on = !rig.auto;
+      if (tour) endTour(false);
+      if (on) deselect();
+      if (on && rig.mode !== 'orbit') rig.orbit({}, 0.6);
+      rig.auto = on;
+    },
+    home() {
+      rig.auto = false;
+      deselect();
+      endTour();
+    },
+    shot: () => void shoot(3840),
+    shot8k: () => void shoot(7680),
+    full() {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => toast(['此浏览器不允许全屏', 'This browser does not allow full screen', 'ဤဘရောက်ဇာတွင် မျက်နှာပြင်အပြည့် မရနိုင်ပါ']));
+      else toast(['此浏览器不允许全屏', 'This browser does not allow full screen', 'ဤဘရောက်ဇာတွင် မျက်နှာပြင်အပြည့် မရနိုင်ပါ']);
+    },
+  };
+  const QKEYS = ['low', 'mid', 'high', 'ultra'];
+  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled || b.dataset.card) return;
+    if (tour === 'cinema' && !b.closest('#leave') && !b.closest('.top')) return;
+    const d = b.dataset;
+    if (d.act && act[d.act]) act[d.act]();
+    else if (d.view) return goView(d.view);
+    else if (d.glb) return void glb(d.glb);
+    else if (d.balloon) return void launch(+d.balloon);
+    else if (d.wx) set.wx(d.wx);
+    else if (d.snow) set.snow(+d.snow);
+    else if (d.hour) set.hour(+d.hour);
+    else if (d.tick) set.hour(+d.tick);
+    else if (d.q) set.quality(window.innerWidth <= 640 && b.classList.contains('on') ? QKEYS[(QKEYS.indexOf(quality) + 1) % QKEYS.length] : d.q);
+    else if (d.pop) {
+      openPop(pop === d.pop ? null : d.pop);
+      if (d.pop === 'snow' && pop && !S.snow) set.snow(2); // one click is enough to make it snow
+    } else return;
+    sync();
+  });
+  $('#lang').addEventListener('click', () => {
+    openPop(null);
+    nextLang();
+    sync();
+  });
+  onLang(() => {
+    if (leaveT) leave.textContent = tr(leaveT);
+    renderCard();
+    shown = '';
+    showClock();
+    setSpeed(+$('#speed').value);
+    toastEl.classList.remove('show');
+    if (pop === 'launch') countText();
+  });
+  $('#fold').addEventListener('click', () => {
+    dockEl.classList.toggle('folded');
+    openPop(null);
+    resize();
+    sync();
+  });
+  $('#play').addEventListener('click', () => {
+    S.paused = !S.paused;
+    sync();
+  });
+  $('#hour').addEventListener('input', (e) => {
+    S.jump = null;
+    S.hour = Math.min(23.99, +e.target.value);
+    sync();
+  });
+  $('#speed').addEventListener('input', (e) => setSpeed(+e.target.value));
+  for (const id of ['wind', 'wind2']) $('#' + id).addEventListener('input', (e) => ((S.wind = e.target.value / 100), sync()));
+  $('#depth').addEventListener('input', (e) => ((S.depth = e.target.value / 100), sync()));
+  $('#volume').addEventListener('input', (e) => {
+    audio.setVolume(e.target.value / 100);
+    if (!audio.on && !userMuted) audio.setOn(true);
+    sync();
+  });
+  for (const k of MIX) $('#mix-' + k).addEventListener('input', (e) => (audio.setMix(k, e.target.value / 100), sync()));
+  const bare = (on) => {
+    document.body.classList.toggle('bare', on);
+    if (on) openPop(null);
+    resize();
+  };
+  $('#hide').addEventListener('click', () => (bare(true), toast(['界面已隐藏，按 H 或点右上角恢复', 'Interface hidden: press H or the top-right corner to bring it back', 'H ကိုနှိပ်ပါ သို့မဟုတ် ညာဘက်အပေါ်ထောင့်ကို နှိပ်၍ ပြန်ဖော်ပါ'])));
+  $('#show').addEventListener('click', () => bare(false));
+  for (const b of $$('.pad button')) {
+    b.addEventListener('pointerdown', (e) => (e.preventDefault(), rig.keys.add(b.dataset.k)));
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => rig.keys.delete(b.dataset.k));
+  }
+  const WALK = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'];
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (tour === 'walk' && WALK.includes(k)) {
+      rig.keys.add(k);
+      return e.preventDefault();
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input')) return;
+    if (tour === 'cinema') {
+      if (k === 'escape' || k === 'c') endTour();
+      return;
+    }
+    if ('1234'.includes(k) && k) set.hour([6.5, 12, 17.5, 20][+k - 1]);
+    else if (k === ' ') e.preventDefault(), (S.paused = !S.paused);
+    else if (k === '[' || k === ']') set.hour((S.hour + (k === ']' ? 1 : 23)) % 24, 1.2);
+    else if (k === 's') set.snow((S.snow + 1) % 4);
+    else if (k === 'r') act.rain();
+    else if (k === 'f') act.mist();
+    else if (k === 'b') act.launch();
+    else if (k === 'v') act.fleet();
+    else if (k === 'n') act.lamps();
+    else if (k === 'p') act.walk();
+    else if (k === 'c') act.cinema();
+    else if (k === 'g') act.guide();
+    else if (k === 'l') nextLang();
+    else if (k === 'm') act.mute();
+    else if (k === 'h') bare(!document.body.classList.contains('bare'));
+    else if (k === '0') act.home();
+    else if (k === 'escape') pop ? openPop(null) : tour ? (endTour(), deselect()) : deselect();
+    else return;
+    sync();
+  });
+  window.addEventListener('keyup', (e) => rig.keys.delete(e.key.toLowerCase()));
+  window.addEventListener('blur', () => rig.keys.clear());
+
+  // ---------------------------------------------------------------- pointer: click to look closer, hover for a name
+  const tooltip = $('#tooltip');
+  function nameOf(h) {
+    if (h.kind === 'spot') return [tr([h.s.zh, h.s.en, h.s.my]), tr(KIND[h.s.k])];
+    if (h.kind === 'person') return [tr(h.a.who.name), `${tr(ROLES[h.a.who.role])} · ${tr(STATUS[h.a.who.status])}`];
+    if (h.kind === 'beast') return [tr(BEASTS[h.a.beast].name), tr(['平原上的动物', 'Animals of the plain', 'လွင်ပြင်ရှိ တိရစ္ဆာန်'])];
+    if (h.kind === 'cart') return [tr(h.c.info.name), tr(h.c.info.status)];
+    if (h.kind === 'boat') return [tr(BOAT.name), headingOf(h.b)];
+    return [tr([h.b.T.zh, h.b.T.en, h.b.T.my]), tr(BALLOON.state[stateOf(h.b)])];
+  }
+  let lastHover = 0;
+  rig.onHover = (x, y) => {
+    const now = performance.now();
+    if (now - lastHover < 80) return;
+    lastHover = now;
+    const h = rig.mode === 'orbit' || rig.mode === 'follow' ? pickAt(x, y) : null;
+    canvas.classList.toggle('hot', !!h);
+    if (!h || tour === 'cinema') return tooltip.classList.remove('show');
+    const [t, s] = nameOf(h);
+    tooltip.innerHTML = `<b>${esc(t)}</b><span>${esc(s)}</span>`;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = y + 'px';
+    tooltip.classList.add('show');
+  };
+  canvas.addEventListener('pointerleave', () => tooltip.classList.remove('show'));
   rig.onGrab = (drag) => {
+    tooltip.classList.remove('show');
     if (pop) openPop(null), sync();
     if (drag && tour === 'cinema') endTour(false), rig.orbit({ target: new THREE.Vector3(0, 30, 0), h: rig.home.h, el: Math.max(rig.cur.el, 0.4) }, 2);
   };
   rig.onDouble = () => act.home();
   rig.onClick = (x, y) => {
     if (rig.fly || tour === 'cinema' || tour === 'walk' || tour === 'aerial') return;
-    const h = pickAt(x, y);
-    if (!h) return;
-    if (h.balloon) return followBalloon(h.balloon);
-    if (h.cart) return tour === 'ride' ? null : tours.ride();
-    const s = h.spot;
-    if (tour) endTour(false);
-    rig.auto = false;
-    rig.orbit({ target: new THREE.Vector3(...s.at), h: s.h * (view.w < view.h ? 1.5 : 1), el: (s.el ?? 25) * deg, ...(s.az === undefined ? {} : { az: s.az * deg }) }, 2);
-    card = s;
-    fillCard();
-    info.hidden = false;
-    sync();
+    select(pickAt(x, y));
   };
-  window.addEventListener('resize', () => (resize(), openPop(null), sync()));
+  window.addEventListener('resize', () => (dockSlim(), resize(), openPop(null), sync()));
 
   // ---------------------------------------------------------------- go
   let saved = null;
@@ -738,6 +1061,7 @@ async function boot() {
   } catch (e) { /* private mode */ }
   set.quality(QUALITY[saved] ? saved : matchMedia('(pointer: coarse)').matches ? 'low' : 'high');
   setSpeed(+$('#speed').value);
+  dockSlim();
   resize();
   sync();
 
@@ -750,28 +1074,43 @@ async function boot() {
     pipe.adapt(ms);
     rig.step(dt);
     update(dt);
+    placeMarker();
     showClock();
     if (frame++ % pipe.q.every === 0) renderer.shadowMap.needsUpdate = true;
     pipe.render(look);
     fpsT += ms;
     fpsN++;
     if (fpsT > 600) {
-      $('#fps').textContent = Math.round((1000 * fpsN) / fpsT);
+      $('#fps').textContent = num(Math.round((1000 * fpsN) / fpsT));
       fpsT = fpsN = 0;
     }
   }
   // let the first balloons, carts and walkers settle before the curtain rises
   for (let i = 0; i < 30; i++) update(0.05);
   S.hour = 6.5;
+  // a link can open on another hour, weather or view: ?hour=19&wx=rain,mist&snow=2&lamps=1&pause=1&view=sanda
+  const params = new URLSearchParams(location.search);
+  const ph = Number(params.get('hour'));
+  if (params.has('hour') && ph >= 0 && ph < 24) S.hour = ph;
+  for (const k of (params.get('wx') || '').split(',')) if (['cloud', 'mist', 'rain', 'breeze', 'sand', 'bow'].includes(k)) S[k] = true;
+  const sp = Number(params.get('snow'));
+  if (sp >= 1 && sp <= 3) S.snow = sp;
+  if (params.get('lamps') === '1') S.lamps = true;
+  if (params.get('pause') === '1') S.paused = true;
+  sync();
   rig.step(0);
   tick(last);
   renderer.setAnimationLoop(tick);
   await step(100, ['日出', 'Sunrise', 'နေထွက်ချိန်']);
   $('#loading').classList.add('done');
   setTimeout(() => $('#loading').remove(), 1300);
+  if (params.get('view') && $(`[data-view="${params.get('view')}"]`)) goView(params.get('view'));
 
   // small handle for debugging and automated checks
-  window.bagan = { S, wx, set, act, sync, balloons, boats, fx, crowd, temples, nature, rig, camera, pipe, renderer, scene, update, look, lod, cur, audio, pickAt, SPOTS, tour: () => tour, exportGLB, sun, shot: shoot };
+  window.diorama = window.bagan = {
+    S, wx, set, act, sync, balloons, boats, fx, crowd, temples, nature, rig, camera, pipe, renderer, scene, update, look, lod, cur, audio, pickAt, SPOTS,
+    humans, beasts, marker, select, deselect, goView, launch, glb, followActor, tour: () => tour, sel: () => sel, exportGLB, sun, shot: shoot,
+  };
 }
 
 boot().catch((err) => {
