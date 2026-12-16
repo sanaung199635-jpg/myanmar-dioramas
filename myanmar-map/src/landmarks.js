@@ -157,7 +157,7 @@ export const BUILDERS = {
     g.add(fig);
     // 720 small white stupas in rows before the Buddha
     const n = 720, cols = 36;
-    const im = new THREE.InstancedMesh(stupa(1).geometry, M.white, n);
+    const im = new THREE.InstancedMesh(stupa(1, M.white, 10).geometry, M.white, n);
     const o = new THREE.Object3D();
     for (let i = 0; i < n; i++) {
       const r = Math.floor(i / cols), c = i % cols;
@@ -243,7 +243,7 @@ export const BUILDERS = {
     // the plain of brick temples (instanced, two kinds)
     const pts = scatter(140, 5, 22, 0, (x, z) => z < -12 && x > -6);
     const n = pts.length;
-    const im = new THREE.InstancedMesh(stupa(1).geometry, M.brickOld, n);
+    const im = new THREE.InstancedMesh(stupa(1, M.brickOld, 12).geometry, M.brickOld, n);
     const sq = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), M.brick, n);
     const o = new THREE.Object3D();
     pts.forEach(([x, , z], i) => {

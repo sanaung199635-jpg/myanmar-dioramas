@@ -40,7 +40,9 @@ float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++){ s += a * v
 // snow cover at a point: the weather field plus the national snow front sweeping south
 float snowAt(vec3 w){
   float front = smoothstep(uSnowFront + 40.0, uSnowFront - 60.0, w.z + (fbm(w.xz * 0.01) - 0.5) * 120.0);
-  return max(fieldAt(w).b, uSnowAll * front);
+  // weather snow settles fully only on high ground: about 1500 m and up; lowlands get a dusting
+  float alt = smoothstep(1.0, 11.0, w.y);
+  return max(fieldAt(w).b * mix(0.4, 1.0, alt), uSnowAll * front);
 }`;
 
 /** add snow on the tops of a standard material (landmarks, trees) */

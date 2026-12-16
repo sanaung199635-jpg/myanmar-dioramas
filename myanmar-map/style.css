@@ -38,6 +38,14 @@ button { font: inherit; color: inherit; }
 .lbl-city b { display: block; font-size: 14px; color: var(--ivory); letter-spacing: 0.08em; }
 .lbl-city i { display: block; font-style: normal; font-size: 10px; letter-spacing: 0.2em; color: var(--gold); }
 .lbl-city span { display: block; font-size: 11px; color: var(--soft); }
+.lbl-city:not(.pa)::after { display: none; }
+.lbl-city .pin { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(7, 27, 42, 0.85), 0 0 8px rgba(214, 183, 120, 0.7); display: none; pointer-events: none; }
+.lbl-city:not(.pa) .pin, .lbl-city.compact .pin { display: block; }
+.lbl-city.compact { padding: 2px 8px 3px; border-radius: 8px; }
+.lbl-city.compact::after { display: none; }
+.lbl-city.compact > b, .lbl-city.compact > i, .lbl-city.compact > span { display: none; }
+.lbl-city.compact[data-lang='zh'] > b, .lbl-city.compact[data-lang='en'] > i, .lbl-city.compact[data-lang='my'] > span { display: block; }
+.lbl-city.compact b, .lbl-city.compact i { font-size: 12px; letter-spacing: 0.05em; }
 .lbl-city.hot { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(214, 183, 120, 0.55); }
 .lbl-city.explored b::after { content: ' ✦'; color: var(--gold); font-size: 10px; }
 .lbl-region { font-size: 13px; letter-spacing: 0.3em; color: rgba(246, 243, 233, 0.92); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
@@ -191,6 +199,9 @@ body.wallpaper #unhide { opacity: 0.15; }
 .veil-text span { font-family: var(--my); font-size: 18px; color: var(--ink); }
 .veil-text .spin { width: 28px; height: 28px; margin: 18px auto 0; border-radius: 50%; border: 2px solid rgba(16, 61, 56, 0.2); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.veil-text .vbar { width: 220px; height: 3px; margin: 20px auto 0; border-radius: 3px; background: rgba(16, 61, 56, 0.18); overflow: hidden; }
+.veil-text .vbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--jade), var(--gold)); transition: width 0.25s; }
+.veil-text .vmsg { margin-top: 8px; font-size: 12px; color: #5d6a5f; min-height: 1.4em; letter-spacing: 0.05em; }
 #citybar { position: fixed; left: 50%; top: 12px; transform: translateX(-50%) translateY(-80px); z-index: 22; display: flex; gap: 10px; align-items: center; padding: 6px 6px 6px 16px; transition: transform 0.5s; background: linear-gradient(160deg, rgba(7, 27, 42, 0.85), rgba(16, 61, 56, 0.82)); border: 1px solid var(--gold); border-radius: 999px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); font-size: 13px; }
 #citybar.on { transform: translateX(-50%); }
 #citybar b { color: var(--gold); letter-spacing: 0.1em; }

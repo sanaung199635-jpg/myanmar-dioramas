@@ -136,7 +136,7 @@ function stepFlight(dt) {
     f.done?.();
   }
 }
-const HOME = () => ({ ...shotView({ at: [96.55, 19.2], dist: innerWidth < innerHeight ? Math.min(4500, 2600 * Math.max(1, 0.78 / (innerWidth / innerHeight))) : 2600, el: 54, az: 0 }) });
+const HOME = () => ({ ...shotView({ at: [innerWidth < innerHeight ? 96.85 : 96.55, 19.2], dist: innerWidth < innerHeight ? Math.min(4500, 2600 * Math.max(1, 0.78 / (innerWidth / innerHeight))) : 2600, el: 54, az: 0 }) });
 
 // ------------------------------------------------------------------ ground picking (ray march over the height data)
 const ray = new THREE.Raycaster();
@@ -407,6 +407,7 @@ function selectCity(c, fly = true) {
   if (S.selected) S.selected.selected = false;
   S.selected = c;
   c.selected = true;
+  cityView.prefetch(c);
   $$('.lbl-city').forEach((e) => e.classList.toggle('hot', e.dataset.id === c.id));
   showCard(c);
   closePanel();
@@ -452,12 +453,21 @@ async function enterCity(c) {
   }
   if (!returnView) returnView = viewState();
   inCity = true;
-  const veilText = `<div class="k">${t('loadingCity')}</div><b>${c.zh}</b><span>${c.my}</span><div class="k" style="margin-top:6px">${c.en.toUpperCase()}</div><div class="spin"></div>`;
+  const veilText = `<div class="k">${t('loadingCity')}</div><b>${c.zh}</b><span>${c.my}</span><div class="k" style="margin-top:6px">${c.en.toUpperCase()}</div><div class="vbar"><i></i></div><div class="vmsg"></div>`;
   flyTo(shotView({ at: c.id, dist: 34, el: 30, az: THREE.MathUtils.radToDeg(viewState().theta) }), 2.3, async () => {
     cityView.veilOn(veilText);
-    // the city page shares this thread: start it behind the veil so the fly-in stays smooth
-    await new Promise((r) => setTimeout(r, 650));
+    // the city page shares this thread: start it behind the veil so the fly-in stays smooth.
+    // Its files are usually cached already (fetched on hover); otherwise show the download
+    const pf = cityView.prefetch(c);
+    const files = t('files');
+    const tick = setInterval(() => cityView.progress((pf.st.done / pf.st.total) * 0.5, `${files} ${pf.st.done} / ${pf.st.total}`), 120);
+    await Promise.all([pf.p, new Promise((r) => setTimeout(r, 650))]);
+    clearInterval(tick);
+    cityView.progress(0.5, t('building'));
+    cityView.onStage = (k, note) => cityView.progress(k, note || t('building'));
     await cityView.preload(c);
+    cityView.onStage = null;
+    cityView.progress(1, t('ready'));
     if (!inCity) return;
     cityView.show(`<b>${cityName(c)}</b><span class="lv">${t('level')} 5 · ${t('lv5')}</span><button class="btn" id="exitCity">← ${t('back')}</button>`);
     $('#exitCity').onclick = () => exitCity();
@@ -544,7 +554,7 @@ function applyLayers() {
   labels.layers.town = L.labels;
   labels.layers.physical = L.mountains || L.rivers;
   land.riverMesh.visible = L.rivers;
-  land.lakeMeshes.forEach((m) => (m.visible = L.rivers));
+  land.lakeMeshes.forEach((m, i) => (m.visible = L.rivers && land.lakes[i].id !== 'rih'));
   land.roads.visible = L.roads;
   land.rails.visible = L.rails;
   Object.assign(traffic.show, { roads: L.roads, rails: L.rails, planes: L.planes, ships: L.ships });
@@ -1098,6 +1108,7 @@ function update(dt) {
     const c = pickCity(pointer[0], pointer[1]);
     if (c !== S.hover) {
       S.hover = c;
+      if (c) cityView.prefetch(c);
       $$('.lbl-city').forEach((e) => e.classList.toggle('hot', e.dataset.id === c?.id || e.dataset.id === S.selected?.id));
       const hv = $('#hover');
       if (c && !touch) {
@@ -1159,7 +1170,9 @@ async function boot() {
     await step(0.05, '读取国界、省邦、河流与高程数据… · Loading geography…');
     geo = await new Geo().load('./data/');
     await step(0.35, '生成地形与海洋… · Building the land…');
-    land = buildLand(scene, geo, quality);
+    const pads = geo.cities.filter((c) => c.id !== 'myeik').map((c) => ({ ...project(c.lon, c.lat), r: 16 }));
+    land = buildLand(scene, geo, quality, pads);
+    land.lakeMeshes.forEach((m, i) => (m.visible = land.lakes[i].id !== 'rih')); // the Rih model draws its own heart
     await step(0.55, '放置 13 座城市… · Placing the cities…');
     cities = buildCities(scene, geo);
     await step(0.7, '天气、交通… · Weather and traffic…');

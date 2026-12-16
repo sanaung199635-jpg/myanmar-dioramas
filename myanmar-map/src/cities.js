@@ -8,9 +8,34 @@ import { GLOW, M } from './kit.js';
 import { U } from './shared.js';
 import { project } from './geo.js';
 
-const NEAR = 460; // camera distance below which the animated model is shown
+const NEAR = 240; // camera distance below which the animated model is shown
 
-function plinthMesh(radius, top, bottom) {
+/** the average land colour around a point, so a city tile matches the ground it stands on */
+let albedoCtx = null;
+function groundColour(geo, x, z) {
+  if (!albedoCtx) {
+    const bm = geo.albedoBitmap, c = document.createElement('canvas');
+    c.width = bm.width;
+    c.height = bm.height;
+    albedoCtx = c.getContext('2d', { willReadFrequently: true });
+    albedoCtx.drawImage(bm, 0, 0);
+  }
+  const W = albedoCtx.canvas.width, H = albedoCtx.canvas.height;
+  const u = (x - geo.x0) / (geo.x1 - geo.x0), t = (z - geo.z0) / (geo.z1 - geo.z0);
+  // the bitmap was decoded flipped (south row first)
+  const px = Math.round(u * W), py = Math.round((1 - t) * H);
+  const d = albedoCtx.getImageData(Math.max(0, px - 12), Math.max(0, py - 12), 24, 24).data;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    r += d[i];
+    g += d[i + 1];
+    b += d[i + 2];
+    n++;
+  }
+  return new THREE.Color().setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace);
+}
+
+function plinthMesh(radius, top, bottom, colour) {
   const seg = 64, pts = [];
   for (let i = 0; i < seg; i++) {
     const a = (i / seg) * Math.PI * 2;
@@ -18,12 +43,14 @@ function plinthMesh(radius, top, bottom) {
     pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
   }
   const shape = new THREE.Shape(pts);
-  const g = new THREE.ExtrudeGeometry(shape, { depth: top - bottom, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.35, bevelSegments: 2 });
+  const g = new THREE.ExtrudeGeometry(shape, { depth: top - bottom, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.3, bevelSegments: 2 });
   g.rotateX(-Math.PI / 2);
-  g.translate(0, bottom - 0.25, 0); // the bevel adds 0.25 on top: the top face lands at y = top
+  g.translate(0, bottom - 0.12, 0); // the bevel adds 0.12 on top: the top face lands at y = top
+  // the top takes the colour of the surrounding land, a little lighter, like a town clearing
+  const topCol = (colour || new THREE.Color('#7f8c63')).clone().lerp(new THREE.Color('#b8ad8c'), 0.28);
   const mats = [
-    new THREE.MeshStandardMaterial({ color: '#7f8c63', roughness: 0.95 }),
-    new THREE.MeshStandardMaterial({ color: '#6e5038', roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: topCol, roughness: 0.95 }),
+    new THREE.MeshStandardMaterial({ color: '#8a7b62', roughness: 1 }),
   ];
   const m = new THREE.Mesh(g, mats);
   m.receiveShadow = true;
@@ -40,7 +67,16 @@ function farModel(detail) {
   detail.traverse((o) => {
     if (!o.isMesh || o.name === 'reef' || o.parent?.name === 'reef') return;
     if (o.isInstancedMesh) {
-      const c = new THREE.InstancedMesh(o.geometry, o.material, o.count);
+      // seen from afar a detailed repeated shape (a stupa has over a thousand triangles) is
+      // drawn as a simple cone of the same size: hundreds of them cost almost nothing
+      const tris = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+      let geom = o.geometry;
+      if (tris > 150) {
+        o.geometry.computeBoundingBox();
+        const bb = o.geometry.boundingBox, r = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2, h = bb.max.y - bb.min.y;
+        geom = new THREE.ConeGeometry(r, h, 8, 1).translate((bb.max.x + bb.min.x) / 2, bb.min.y + h / 2, (bb.max.z + bb.min.z) / 2);
+      }
+      const c = new THREE.InstancedMesh(geom, o.material, o.count);
       c.instanceMatrix = o.instanceMatrix;
       c.instanceColor = o.instanceColor;
       c.matrixAutoUpdate = false;
@@ -142,15 +178,15 @@ export function buildCities(scene, geo) {
       for (const r of [0, rad * 0.35, rad * 0.7, rad]) hs.push(geo.surfaceAt(c.pos.x + Math.cos(a) * r, c.pos.z + Math.sin(a) * r));
     }
     hs.sort((a, b) => a - b);
-    const lo = hs[0], mid = hs[Math.floor(hs.length * 0.985)]; // high enough that no hill pokes through
+    const lo = hs[0], mid = hs[Math.floor(hs.length * 0.9)]; // the land under a city is levelled (terrain.js padCities)
     // the plinth sits nearly flush with the ground; on a hillside the slope shows as a low terrace
-    const top = onSea ? 0.02 : c.id === 'myitsone' ? geo.surfaceAt(c.pos.x, c.pos.z) + 0.2 : mid + 0.3;
+    const top = onSea ? 0.02 : c.id === 'myitsone' ? geo.surfaceAt(c.pos.x, c.pos.z) + 0.2 : mid + 0.22;
     root.position.set(c.pos.x, top, c.pos.z);
     c.ground = top;
     const scaled = new THREE.Group();
     root.add(scaled);
     if (!onSea && c.id !== 'myitsone') {
-      const pl = plinthMesh(rad, 0, Math.min(-0.6, lo - top - 0.6));
+      const pl = plinthMesh(rad, 0, Math.min(-0.6, lo - top - 0.6), groundColour(geo, c.pos.x, c.pos.z));
       scaled.add(pl);
       c.plinth = pl;
     }
@@ -201,10 +237,16 @@ export function buildCities(scene, geo) {
     byId: (id) => cities.find((c) => c.id === id),
     update(t, dt, camera, target, night, hover) {
       const s = U.uScale.value;
+      // full detail for the city being looked at, plus any the camera is right over
+      let focus = null, best = Infinity;
+      for (const c of [...cities, ...extras]) {
+        const d = Math.hypot(c.root.position.x - target.x, c.root.position.z - target.z);
+        if (d < best) (best = d), (focus = c);
+      }
       for (const c of [...cities, ...extras]) {
         c.scaled.scale.setScalar(s);
         const d = camera.position.distanceTo(c.root.position);
-        const near = d < NEAR;
+        const near = d < (c === focus ? NEAR : NEAR * 0.5);
         c.detail.visible = near;
         c.far.visible = !near;
         if (near) c.update?.(t, dt, night);

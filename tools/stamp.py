@@ -18,9 +18,10 @@ for name in PAGES:
     page = ROOT / name
     files = [page / 'style.css', *sorted((page / 'src').glob('*.js'))]
     digest = hashlib.sha256()
-    for f in files:
+    # a page's data files count too: its scripts fetch them with the same ?v= (myanmar-map/src/geo.js)
+    for f in [*files, *sorted((page / 'data').glob('*'))]:
         digest.update(f.name.encode())
-        digest.update(f.read_bytes().replace(b'\r\n', b'\n'))
+        digest.update(f.read_bytes().replace(b'\r\n', b'\n') if f.suffix in ('.css', '.js', '.json') else f.read_bytes())
     v = digest.hexdigest()[:8]
 
     html = (page / 'index.html').read_text(encoding='utf-8')

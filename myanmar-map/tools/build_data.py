@@ -8,7 +8,7 @@
   dem/7_<x>_<y>.png          Terrain Tiles, terrarium encoding, zoom 7 (AWS Open Data)
 
 Everything is kept in WGS84 longitude/latitude; the page projects it (src/geo.js).
-Writes into ../data: height.bin, albedo.jpg, masks.png, geo.json.
+Writes into ../data: height.webp, albedo.jpg, masks.png, geo.json.
 """
 import json
 import math
@@ -234,7 +234,6 @@ land_h = np.asarray(raster(mmr, HW, HH)) > 127
 foreign_h = np.asarray(raster(foreign, HW, HH)) > 127
 hgt_h = np.where(land_h | foreign_h, np.maximum(hgt_h, 2), np.minimum(hgt_h, -12))
 height = np.clip(np.round(hgt_h), -8000, 8000).astype('<i2')
-(OUT / 'height.bin').write_bytes(height.tobytes())
 print('height', HW, HH, 'max', height.max(), 'min', height.min())
 
 # ---------------------------------------------------------------- colour of the land (albedo)
@@ -350,6 +349,24 @@ G = fine_sdf(unary_union([mmr, foreign]).intersection(slab.buffer(0.1)), 24)
 lake_mask = np.asarray(lake_img) > 0
 Bm = np.where(lake_mask, 255, region_a).astype(np.uint8)
 Image.fromarray(np.dstack([R, G, Bm])).save(OUT / 'masks.png', optimize=True)
+
+
+def save_heights(height, slab_px, path):
+    """Heights as WebP lossless, 5x smaller than raw Int16 even after gzip.
+    R = high byte, G = low byte of (metres + 32768). Land is kept to 2 m steps, sea to 20 m
+    and no deeper than 2600 m (the sea floor shape saturates there), and cells well outside
+    the slab, which are never drawn, are set to that floor so they compress to nothing."""
+    q = height.astype(np.int32)
+    land = q > 0
+    q[land] = np.maximum(np.round(q[land] / 2) * 2, 2)
+    q[~land] = np.maximum(np.round(q[~land] / 20) * 20, -2600)
+    q[~ndimage.binary_dilation(slab_px, iterations=4)] = -2600
+    u = (q + 32768).astype(np.uint16)
+    rgb = np.dstack([(u >> 8).astype(np.uint8), (u & 255).astype(np.uint8), np.zeros_like(u, dtype=np.uint8)])
+    Image.fromarray(rgb).save(path, 'WEBP', lossless=True, method=6, quality=100)
+
+
+save_heights(height, R.reshape(HH, 2, HW, 2).max(axis=(1, 3)) >= 100, OUT / 'height.webp')
 
 # ---------------------------------------------------------------- vectors for the page
 q = lambda v: round(v, 3)

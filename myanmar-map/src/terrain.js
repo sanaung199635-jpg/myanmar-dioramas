@@ -451,10 +451,36 @@ void main(){
 }`;
 const LINE_VS = /* glsl */ `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 
-export function buildLand(scene, geo, quality) {
+/** level the land under each city so its tile sits flush, blending back into the hills around it */
+function padCities(geo, pads) {
+  const g = geo.grid, cx = (geo.x1 - geo.x0) / g.hw, cz = (geo.z1 - geo.z0) / g.hh;
+  for (const p of pads) {
+    const R = p.r, B = p.r + 9;
+    const cells = [];
+    for (let j = Math.max(0, Math.floor((p.z - B - geo.z0) / cz)); j <= Math.min(g.hh - 1, Math.ceil((p.z + B - geo.z0) / cz)); j++)
+      for (let i = Math.max(0, Math.floor((p.x - B - geo.x0) / cx)); i <= Math.min(g.hw - 1, Math.ceil((p.x + B - geo.x0) / cx)); i++) {
+        const vx = geo.x0 + (i + 0.5) * cx, vz = geo.z0 + (j + 0.5) * cz, d = Math.hypot(vx - p.x, vz - p.z);
+        if (d < B && geo.isLand(vx, vz)) cells.push([i, j, d]);
+      }
+    const inner = cells.filter((c) => c[2] < R).map(([i, j]) => geo.vertexY(i, j)).sort((a, b) => a - b);
+    if (!inner.length) continue;
+    const top = Math.max(0.15, inner[Math.floor(inner.length * 0.5)]);
+    p.top = top;
+    for (const [i, j, d] of cells) {
+      const k = j * g.hw + i, y = geo.vertexY(i, j);
+      const t = d < R + 0.5 ? 1 : 1 - THREE.MathUtils.smoothstep(d, R + 0.5, B);
+      let ny = y + (top - y) * t;
+      if (geo.carve[k] < -0.01 && d >= R) ny = Math.min(ny, y); // keep river channels in the blend ring
+      geo.carve[k] += ny - y;
+    }
+  }
+}
+
+export function buildLand(scene, geo, quality, pads = []) {
   U.uBox.value.set(geo.x0, geo.z0, geo.x1, geo.z1);
   const rivers = carveRivers(geo);
   const lakes = carveLakes(geo);
+  padCities(geo, pads);
   const tNorm = normalTexture(geo);
   const tMask = new THREE.Texture(geo.maskBitmap);
   tMask.flipY = false;

@@ -40,7 +40,7 @@ python -m http.server 8080
 ```
 myanmar-map/
   index.html, style.css
-  data/       geo.json（国界、省邦、河流、道路、铁路、城镇）、height.bin（高程）、
+  data/       geo.json（国界、省邦、河流、道路、铁路、城镇）、height.webp（高程，WebP 无损：R 高字节、G 低字节）、
               albedo.jpg（地表颜色）、masks.png（地块 / 海岸 / 省邦）、cities.json（13 座城市）
   thumbs/     四座轻量城市的缩略图（其余城市用 ../covers/）
   src/        geo 投影与查询 · terrain 地形海洋河流 · sky 昼夜 · cities / landmarks / kit 城市模型

@@ -19,7 +19,7 @@ const rand = (s) => {
 
 export function buildForest(scene, geo, cities, quality) {
   const N = { low: 2500, mid: 6000, high: 11000, ultra: 16000 }[quality] || 8000;
-  const broadGeo = new THREE.IcosahedronGeometry(1, 1).scale(1, 0.9, 1).translate(0, 1.5, 0);
+  const broadGeo = new THREE.IcosahedronGeometry(1, quality === 'high' || quality === 'ultra' ? 1 : 0).scale(1, 0.9, 1).translate(0, 1.5, 0);
   const pineGeo = new THREE.ConeGeometry(0.75, 2.6, 7).translate(0, 1.6, 0);
   const palmGeo = new THREE.ConeGeometry(1.1, 0.6, 7, 1, true).translate(0, 2.3, 0);
   const trunkGeo = new THREE.CylinderGeometry(0.07, 0.11, 1.4, 5).translate(0, 0.7, 0);

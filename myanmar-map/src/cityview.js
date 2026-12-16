@@ -10,6 +10,7 @@ export class CityView {
     this.veil.id = 'veil';
     this.veil.innerHTML = '<div class="veil-cloud a"></div><div class="veil-cloud b"></div><div class="veil-cloud c"></div><div class="veil-text"></div>';
     document.body.appendChild(this.veil);
+    this.pre = {};
     this.bar = document.createElement('div');
     this.bar.id = 'citybar';
     document.body.appendChild(this.bar);
@@ -23,6 +24,37 @@ export class CityView {
   }
   veilOff() {
     this.veil.classList.remove('on');
+  }
+  /** progress shown under the city name on the veil: k in 0..1 and a short note */
+  progress(k, note = '') {
+    const bar = this.veil.querySelector('.vbar i'), msg = this.veil.querySelector('.vmsg');
+    if (bar) bar.style.width = `${Math.round(Math.min(1, k) * 100)}%`;
+    if (msg && note) msg.textContent = note;
+  }
+  /** fetch a city's page, styles and scripts into the browser cache ahead of time (on hover or
+   *  when its card opens), so entering only has to build the scene; returns {p, st} */
+  prefetch(city) {
+    if (!city?.diorama) return null;
+    if (this.pre[city.id]) return this.pre[city.id];
+    const st = { done: 0, total: 1 };
+    const base = new URL(`../${city.diorama}/`, location.href);
+    const get = (u) => fetch(u, { priority: 'low' }).then((r) => r.blob());
+    const p = (async () => {
+      try {
+        const html = await (await fetch(base, { priority: 'low' })).text();
+        const urls = new Set();
+        for (const m of html.matchAll(/(?:href|src)="(\.\/[^"]+\.(?:css|js)(?:\?v=\w+)?)"/g)) urls.add(m[1]);
+        const im = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
+        if (im) for (const u of Object.values(JSON.parse(im[1]).imports || {})) if (u.startsWith('./')) urls.add(u);
+        st.total = urls.size + 1;
+        st.done = 1;
+        await Promise.all([...urls].map((u) => get(new URL(u, base)).catch(() => {}).finally(() => st.done++)));
+      } catch (e) {
+        st.done = st.total;
+      }
+    })();
+    this.pre[city.id] = { p, st };
+    return this.pre[city.id];
   }
   /** start loading early (while the camera flies): returns a promise that settles when the scene is ready */
   preload(city) {
@@ -46,6 +78,10 @@ export class CityView {
           const l = d && d.getElementById('loading');
           ready = d && d.readyState === 'complete' && (!l || l.classList.contains('done'));
           if (ready) this.hook(d);
+          // the city's own loading note ("building the palace…") is shown on the veil
+          const note = l?.querySelector('p')?.textContent?.trim();
+          const k = 1 - Math.exp(-(performance.now() - t0) / 3500);
+          this.onStage?.(0.5 + 0.47 * k, note);
         } catch (e) {
           ready = performance.now() - t0 > 4000;
         }

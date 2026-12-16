@@ -23,21 +23,34 @@ export function distanceKm(a, b) {
 
 export class Geo {
   async load(base, progress) {
-    const get = (f) => fetch(base + f).then((r) => {
+    // the data files share this script's ?v= stamp (tools/stamp.py hashes data/ too), so a new
+    // version never mixes with a cached old file
+    const v = new URL(import.meta.url).searchParams.get('v');
+    const get = (f) => fetch(base + f + (v ? `?v=${v}` : '')).then((r) => {
       if (!r.ok) throw new Error(`${f}: ${r.status}`);
       return r;
     });
     const [geo, cities, hbuf, masks, albedo] = await Promise.all([
       get('geo.json').then((r) => r.json()),
       get('cities.json').then((r) => r.json()),
-      get('height.bin').then((r) => r.arrayBuffer()),
+      get('height.webp').then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
       get('masks.png').then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
       get('albedo.jpg').then((r) => r.blob()).then((b) => createImageBitmap(b, { imageOrientation: 'flipY' })),
     ]);
     progress?.(0.3);
     Object.assign(this, geo, { cities: cities.cities, albedoBitmap: albedo });
     const g = this.grid;
-    this.metres = new Int16Array(hbuf);
+    // heights arrive as WebP lossless: R = high byte, G = low byte of (metres + 32768)
+    {
+      const c = document.createElement('canvas');
+      c.width = hbuf.width;
+      c.height = hbuf.height;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(hbuf, 0, 0);
+      const d = ctx.getImageData(0, 0, c.width, c.height).data;
+      this.metres = new Int16Array(c.width * c.height);
+      for (let i = 0, k = 0; i < this.metres.length; i++, k += 4) this.metres[i] = d[k] * 256 + d[k + 1] - 32768;
+    }
     // the masks are read back as bytes: R slab edge, G coast, B region id (255 = lake)
     const c = document.createElement('canvas');
     c.width = masks.width;

@@ -32,7 +32,9 @@ export class Labels {
       if (lang === 'en' || this.showEn) lines.push(`<i>${en.toUpperCase()}</i>`);
       lines.push(`<span lang="my">${my}</span>`);
       if (lang === 'en') lines.reverse();
-      it.el.innerHTML = lines.join('');
+      it.el.innerHTML = lines.join('') + '<em class="pin"></em>';
+      it.el.dataset.lang = lang;
+      it.pin = it.el.lastChild;
     } else if (it.kind === 'town') {
       it.el.textContent = en;
     } else {
@@ -50,6 +52,15 @@ export class Labels {
   }
   update(camera, w, h, dist, hidden = false) {
     const placed = [];
+    // at country scale city names shrink to one line, so all thirteen fit
+    const compact = dist > 1250;
+    if (compact !== this.compact) {
+      this.compact = compact;
+      for (const it of this.items) if (it.kind === 'city') {
+        it.el.classList.toggle('compact', compact);
+        it.w = it.h = 0;
+      }
+    }
     const list = this.items.slice().sort((a, b) => b.prio - a.prio);
     for (const it of list) {
       let show = !hidden && !it.hidden && this.layers[it.kind] !== false && dist < it.maxDist && dist >= it.minDist;
@@ -63,11 +74,34 @@ export class Labels {
           it.h = it.el.offsetHeight || 20;
         }
         const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
-        const box = [x - it.w / 2 - 4, y - it.h - 6, x + it.w / 2 + 4, y + 2];
-        if (placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) show = false;
+        const hit = (bx) => placed.some((b) => bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1]);
+        // cities try above, right, left and below their point before giving way; other names only sit above
+        const W2 = it.w / 2, gap = 7;
+        const spots = [['pa', x - W2, y - it.h - gap - 3]];
+        if (it.kind === 'city') spots.push(['pr', x + gap, y - it.h / 2], ['pl', x - gap - it.w, y - it.h / 2], ['pb', x - W2, y + gap]);
+        let pickd = null;
+        for (const sp of spots) {
+          const bx = [sp[1] - 3, sp[2] - 3, sp[1] + it.w + 3, sp[2] + it.h + 3];
+          if (!hit(bx)) {
+            pickd = [sp, bx];
+            break;
+          }
+        }
+        if (!pickd && it.kind === 'city' && compact) pickd = [spots[0], [0, 0, 0, 0]]; // all thirteen always show at country scale
+        if (!pickd) show = false;
         else {
-          placed.push(box);
-          it.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+          const [[cls, lx, ly], bx] = pickd;
+          placed.push(bx);
+          it.el.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
+          if (it.pin) {
+            if (it.spot !== cls) {
+              it.el.classList.remove('pa', 'pr', 'pl', 'pb');
+              it.el.classList.add(cls);
+              it.spot = cls;
+            }
+            it.pin.style.left = `${(x - lx).toFixed(1)}px`;
+            it.pin.style.top = `${(y - ly).toFixed(1)}px`;
+          }
         }
       }
       if (show !== it.on) {

@@ -35,7 +35,7 @@ function seasonOf(month, id) {
 const CLOUD_VS = /* glsl */ `
 attribute vec3 aBase; attribute vec2 aSize; attribute float aSeed;
 varying vec2 vUv; varying float vA, vSeed; varying vec3 vCol;
-uniform float uWind, uNight, uDark, uCamDist; uniform vec3 uSunCol, uAmbient, uCam;
+uniform float uWind, uNight, uDark, uCamDist; uniform vec3 uSunCol, uAmbient, uCam; uniform vec2 uCityPts[16];
 ${FIELD}
 void main(){
   vec3 b = aBase;
@@ -45,6 +45,10 @@ void main(){
   vA = smoothstep(0.18, 0.75, cov);
   float dc = distance(b, uCam);
   vA *= smoothstep(14.0, 70.0, dc) * mix(0.12, 1.0, smoothstep(220.0, 1000.0, uCamDist));
+  // clouds part over the cities so the map stays readable
+  float dm = 1e5;
+  for (int i = 0; i < 16; i++) dm = min(dm, length(b.xz - uCityPts[i]));
+  vA *= mix(0.08, 1.0, smoothstep(30.0, 95.0, dm));
   vSeed = aSeed;
   vUv = position.xy + 0.5;
   // billboard
@@ -184,7 +188,8 @@ export class Weather {
     g.setAttribute('aSize', new THREE.InstancedBufferAttribute(new Float32Array(size), 2));
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(seed), 1));
     g.instanceCount = n;
-    this.cloudU = { uWind: { value: 2 }, uDark: { value: 0 } };
+    const pts = Array.from({ length: 16 }, (_, i) => (this.cities[i] ? new THREE.Vector2(this.cities[i].pos.x, this.cities[i].pos.z) : new THREE.Vector2(1e5, 1e5)));
+    this.cloudU = { uWind: { value: 2 }, uDark: { value: 0 }, uCityPts: { value: pts } };
     const m = new THREE.ShaderMaterial({
       vertexShader: CLOUD_VS, fragmentShader: CLOUD_FS, transparent: true, depthWrite: false,
       uniforms: { ...U, ...this.cloudU },
@@ -224,10 +229,14 @@ export class Weather {
       transparent: true, depthWrite: false, uniforms: { ...U, uLayer: { value: 0 } },
       vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: `varying vec3 vW; uniform float uNight, uCamDist; uniform vec3 uSunCol, uAmbient; uniform float uLayer;
-        uniform sampler2D tMaskF;
+        uniform sampler2D tMaskF; uniform vec2 uCityPts[16];
         ${FIELD}
         void main(){ vec4 f = fieldAt(vW); float n = fbm(vW.xz * 0.03 + uTime * 0.01 + uLayer * 3.1);
           float a = smoothstep(0.25, 0.75, f.a * (0.5 + n)) * 0.5 * mix(0.35, 1.0, smoothstep(150.0, 700.0, uCamDist));
+          // seen from afar, fog lifts off the cities so their names and models stay readable
+          float dm = 1e5;
+          for (int i = 0; i < 16; i++) dm = min(dm, length(vW.xz - uCityPts[i]));
+          a *= mix(1.0, mix(0.1, 1.0, smoothstep(25.0, 80.0, dm)), smoothstep(300.0, 900.0, uCamDist));
           if (a < 0.01) discard;
           vec3 c = (uSunCol * 0.6 * (1.0 - uNight) + uAmbient * 1.5 + 0.1);
           gl_FragColor = vec4(c, a); }`,
@@ -235,7 +244,7 @@ export class Weather {
     this.fog = [];
     for (let i = 0; i < 4; i++) {
       const mm = m.clone();
-      mm.uniforms = { ...U, uLayer: { value: i } };
+      mm.uniforms = { ...U, uLayer: { value: i }, uCityPts: { value: Array.from({ length: 16 }, (_, k) => (this.cities[k] ? new THREE.Vector2(this.cities[k].pos.x, this.cities[k].pos.z) : new THREE.Vector2(1e5, 1e5))) } };
       const p = new THREE.Mesh(new THREE.PlaneGeometry(geo.x1 - geo.x0, geo.z1 - geo.z0).rotateX(-Math.PI / 2), mm);
       p.position.set((geo.x0 + geo.x1) / 2, 2.5 + i * 3.2, (geo.z0 + geo.z1) / 2);
       p.renderOrder = 7;
