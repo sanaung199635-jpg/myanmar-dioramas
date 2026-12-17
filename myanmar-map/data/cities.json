@@ -44,10 +44,10 @@
     {
       "id": "muse", "zh": "木姐", "en": "Muse", "my": "မူဆယ်", "region": 7,
       "lat": 23.9935, "lon": 97.9058, "poi": "Muse town centre", "rank": 2,
-      "diorama": null, "thumb": "thumbs/muse.jpg", "weather": "cloudy",
-      "landmarks": [["中缅边境口岸", "China–Myanmar border gate", "နယ်စပ်ဂိတ်"], ["白象地标", "White elephant monument", "ဆင်ဖြူတော်"], ["跨境贸易市场", "Border trade zone", "နယ်စပ်ကုန်သွယ်ရေးဇုန်"]],
-      "about": ["瑞丽江边的边境贸易城，货车与集装箱日夜穿过口岸。", "A border trade town on the Shweli river; lorries and containers cross the gate day and night.", "ရွှေလီမြစ်ကမ်း နယ်စပ်ကုန်သွယ်ရေးမြို့။"],
-      "features": ["货运卡车", "集装箱", "市场人物"]
+      "diorama": "muse-diorama", "thumb": "../covers/muse.jpg", "weather": "cloudy", "miniYaw": 180,
+      "landmarks": [["白象环岛", "White elephant roundabout", "ဆင်ဖြူတော်"], ["105 码边贸货场", "105th Mile trade yard", "၁၀၅ မိုင် ကုန်သွယ်ရေးဇုန်"], ["瑞丽江边境大桥", "Shweli border bridge", "ရွှေလီ နယ်စပ်တံတား"]],
+      "about": ["掸邦北部的边贸重镇，隔瑞丽江与中国瑞丽相望：集装箱和满载西瓜的货车日夜过境，两国都靠右行驶。", "A northern Shan border trade town facing Ruili in China across the Shweli: containers and lorries full of watermelons cross day and night, and both countries keep right.", "ရွှေလီမြစ်ကမ်း နယ်စပ်ကုန်သွယ်ရေးမြို့၊ တစ်ဖက်ကမ်းမှာ တရုတ်နိုင်ငံ ရွှေလီ။"],
+      "features": ["边贸货场与西瓜货车", "中式口岸", "可驾驶三轮车", "夜市"]
     },
     {
       "id": "lashio", "zh": "腊戍", "en": "Lashio", "my": "လားရှိုး", "region": 7,
@@ -68,10 +68,10 @@
     {
       "id": "myawaddy", "zh": "妙瓦底", "en": "Myawaddy", "my": "မြဝတီ", "region": 3,
       "lat": 16.6889, "lon": 98.5089, "poi": "Thai–Myanmar Friendship Bridge (Moei)", "rank": 2,
-      "diorama": null, "thumb": "thumbs/myawaddy.jpg", "weather": "clear",
-      "landmarks": [["泰缅友谊桥", "Friendship Bridge", "ချစ်ကြည်ရေးတံတား"], ["莫艾河", "Moei River", "သောင်ရင်းမြစ်"]],
-      "about": ["莫艾河边的边境城，对岸是泰国湄索，车辆过桥往来。", "A border town on the Moei river facing Mae Sot; traffic crosses the bridge between them.", "သောင်ရင်းမြစ်ကမ်း နယ်စပ်မြို့။"],
-      "features": ["车辆过桥", "木船", "夜间桥梁灯光"]
+      "diorama": "myawaddy-diorama", "thumb": "../covers/myawaddy.jpg", "weather": "clear", "miniYaw": 90,
+      "landmarks": [["鳄鱼佛塔", "Myikyaungon crocodile pagoda", "မိကျောင်းရုံဘုရား"], ["泰缅友谊大桥", "Friendship Bridge", "ချစ်ကြည်ရေးတံတား"], ["莫艾河渡船", "Moei river boats", "သောင်ရင်းမြစ် လှေများ"]],
+      "about": ["莫艾河边的边境城，对岸是泰国湄索：亚洲公路从友谊大桥过境，城里有背驮佛塔的鳄鱼形佛寺。", "A border town on the Moei facing Mae Sot in Thailand: the Asian Highway crosses the Friendship Bridge, and in town a temple shaped like a crocodile carries a pagoda on its back.", "သောင်ရင်းမြစ်ကမ်း နယ်စပ်မြို့၊ မိကျောင်းရုံဘုရား။"],
+      "features": ["鳄鱼佛塔", "车道互换大桥", "摆渡小船", "可驾驶三轮车"]
     },
     {
       "id": "mawlamyine", "zh": "毛淡棉", "en": "Mawlamyine", "my": "မော်လမြိုင်", "region": 5,
@@ -92,10 +92,10 @@
     {
       "id": "rih", "zh": "心形湖", "en": "Rih Lake", "my": "ရိဒ်ကန်", "region": 4,
       "lat": 23.3360, "lon": 93.3860, "poi": "Rih Dil (OpenStreetMap way 203588114)", "rank": 2,
-      "diorama": null, "thumb": "thumbs/rih.jpg", "weather": "fog",
-      "landmarks": [["天然心形湖", "Heart-shaped Rih Lake", "နှလုံးပုံ ရိဒ်ကန်"], ["钦族村庄", "Chin village", "ချင်းရွာ"], ["观景平台", "Lookout", "ရှုခင်းကြည့်စင်"]],
-      "about": ["钦邦西部、靠近印度边境的高原湖，湖岸轮廓天然呈心形，四周是迷雾森林。", "A highland lake in western Chin State near the Indian border, naturally heart-shaped and ringed by misty forest.", "ချင်းပြည်နယ် အနောက်ပိုင်း နှလုံးပုံ တောင်ပေါ်ကန်။"],
-      "features": ["湖面倒影", "心形河灯", "星空流星"]
+      "diorama": "rih-diorama", "thumb": "../covers/rih.jpg", "weather": "fog", "miniYaw": -90,
+      "landmarks": [["天然心形湖", "Heart-shaped Rih Lake", "နှလုံးပုံ ရိဒ်ကန်"], ["小镇教堂", "Town church", "ဘုရားကျောင်း"], ["提奥河边境桥", "Tiau border bridge", "တီယို နယ်စပ်တံတား"]],
+      "about": ["钦邦西部、靠近印度边境的高原湖，湖岸轮廓天然呈心形，四周是松林和山雾；山下的小镇 Rihkhawdar 隔提奥河与印度佐卡塔相望。", "A highland lake in western Chin State near the Indian border, naturally heart-shaped and ringed by pines and mist; below it the town of Rihkhawdar faces Zokhawthar in India across the Tiau.", "ချင်းပြည်နယ် အနောက်ပိုင်း နှလုံးပုံ တောင်ပေါ်ကန်။"],
+      "features": ["心形湖与环湖步道", "教堂", "犀鸟环岛", "缅印边境桥"]
     },
     {
       "id": "myitkyina", "zh": "密支那", "en": "Myitkyina", "my": "မြစ်ကြီးနား", "region": 1,

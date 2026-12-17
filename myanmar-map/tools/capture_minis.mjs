@@ -22,7 +22,8 @@ const LIST = [
   ['bagan', 'bagan-diorama', 175], ['taunggyi', 'taunggyi-diorama', 175], ['mandalay', 'mandalay-diorama', 200],
   ['lashio', 'lashio-diorama', 185], ['naypyidaw', 'naypyidaw-diorama', 175], ['myeik', 'myeik-diorama', 175],
   ['myitkyina', 'myitkyina-diorama', 175], ['tachileik', 'tachileik-diorama', 320], ['yangon', 'shwedagon-diorama', 19],
-  ['mawlamyine', 'mawlamyine-diorama', 320],
+  ['mawlamyine', 'mawlamyine-diorama', 320], ['myawaddy', 'myawaddy-diorama', 320], ['muse', 'muse-diorama', 320],
+  ['rih', 'rih-diorama', 320],
 ].filter(([id]) => !ONLY || ONLY.split(',').includes(id));
 
 // runs inside the diorama page: (half, res, cx, cz, 'col' | 'h') => JSON

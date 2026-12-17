@@ -19,7 +19,7 @@ from PIL import Image
 
 N = 96              # columns along each side of a miniature
 DEPTH = 9           # voxel layers of earth shown under the ground
-CITIES = ['yangon', 'mandalay', 'naypyidaw', 'taunggyi', 'bagan', 'lashio', 'tachileik', 'myeik', 'myitkyina', 'mawlamyine']
+CITIES = ['yangon', 'mandalay', 'naypyidaw', 'taunggyi', 'bagan', 'lashio', 'tachileik', 'myeik', 'myitkyina', 'mawlamyine', 'myawaddy', 'muse', 'rih']
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / 'data'
