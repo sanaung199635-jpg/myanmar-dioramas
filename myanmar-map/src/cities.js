@@ -246,6 +246,8 @@ export function buildCities(scene, geo) {
       const lift = onSea ? -near.userData.groundY : 0;
       near.position.y = lift - 0.02;
       far.position.y = lift;
+      // a diorama built turned on its slab (Mawlamyine has the river, i.e. the west, in front) is turned back to the compass
+      if (c.miniYaw) near.rotation.y = far.rotation.y = (c.miniYaw * Math.PI) / 180;
       built.group.add(near);
       c.far = far;
       c.mini = near;

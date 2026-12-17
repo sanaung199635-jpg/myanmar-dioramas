@@ -1,4 +1,4 @@
-// Voxel miniatures of the nine finished city dioramas, for the national map.
+// Voxel miniatures of the finished city dioramas, for the national map.
 // Each one is the city's own scene seen from above (tools/capture_minis.mjs, tools/build_minis.py):
 // a grid of voxel columns with the scene's colours, its lamps for the night, and the earth layers
 // of its slab down the sides.

@@ -42,13 +42,13 @@ myanmar-map/
   index.html, style.css
   data/       geo.json（国界、省邦、河流、道路、铁路、城镇）、height.webp（高程，WebP 无损：R 高字节、G 低字节）、
               albedo.jpg（地表颜色）、masks.png（地块 / 海岸 / 省邦）、cities.json（13 座城市）、
-              minis.webp + minis.json（九座完整城市沙盘的体素微缩：颜色、夜灯、柱高、侧面土层）
+              minis.webp + minis.json（十座完整城市沙盘的体素微缩：颜色、夜灯、柱高、侧面土层）
   thumbs/     四座轻量城市的缩略图（其余城市用 ../covers/）
   src/        geo 投影与查询 · terrain 地形海洋河流 · sky 昼夜 · cities / landmarks / kit / minis 城市模型
               forest 近景树林 · weather 天气 · traffic 交通 · labels 标签 · cityview 进入城市
               tour 旅程 · audio 音乐 · i18n 三语 · pipeline 后期 · main 界面与主循环
   tools/      build_data.py：从原始数据生成 data/（见 DATA.md）
-              capture_minis.mjs + build_minis.py：从九座城市沙盘本身拍摄并生成地图上的体素微缩
+              capture_minis.mjs + build_minis.py：从十座城市沙盘本身拍摄并生成地图上的体素微缩
 ```
 
 城市数据集中在 `data/cities.json`。新增城市时加一条记录（id、三语名称、省邦 id、经纬度、地标、特色、可选的 `diorama` 文件夹），再在 `src/landmarks.js` 里加一个同名的模型函数即可；结构可以扩展到上百座城市。
@@ -60,10 +60,12 @@ node myanmar-map/tools/capture_minis.mjs http://localhost:8123/myanmar-dioramas/
 python myanmar-map/tools/build_minis.py <临时文件夹>
 ```
 
+只重拍一座城市时，在拍摄命令末尾加上城市 id（如 `mawlamyine`），沿用同一个临时文件夹里其余城市的拍摄结果。沙盘在台面上转过方向的城市，在 `cities.json` 里用 `miniYaw`（度）转回正北：毛淡棉的沙盘以西面的萨尔温江为正面，所以是 `-90`。
+
 ## 与需求说明的差异，如实记录
 
 - **没有用 Vite / TypeScript**：仓库里所有沙盘都是无需构建的静态页面，直接由 GitHub Pages 发布。为保持一致，这张地图也用原生 ES 模块 + importmap，`src/` 为平铺结构（`tools/stamp.py` 只给平铺的 `src/*.js` 加版本号）。
-- **四座城市还没有完整沙盘**：木姐、妙瓦底、毛淡棉、心形湖目前是轻量代理模型（地图上的地标与小城），卡片里会注明“尚无完整沙盘”，`cities.json` 中 `diorama` 为 `null`。其余九座城市进入的是仓库里原有的沙盘，原文件没有改动。
+- **三座城市还没有完整沙盘**：木姐、妙瓦底、心形湖目前是轻量代理模型（地图上的地标与小城），卡片里会注明“尚无完整沙盘”，`cities.json` 中 `diorama` 为 `null`。其余十座城市进入的是仓库里的完整沙盘。
 - **心形湖**真实只有约 1 公里，地图上放大 4 倍绘制、城市模型上放大 7 倍，以便看清心形。
 - **交通、航线、船只都是模拟动画**，不是实时数据；航线是艺术化的弧线。
 - **高程夸张 8 倍**，否则在这个比例下山地几乎看不出起伏。

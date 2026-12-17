@@ -17,7 +17,7 @@ export const JOURNEY = [
   { at: 'taunggyi', dist: 150, el: 24, az: 120, hour: 19.2, dur: 9, cap: ['东枝 · 夜空中的热气球', 'Taunggyi · fire balloons at night', 'တောင်ကြီး · မီးပုံးပျံ'] },
   { at: 'tachileik', dist: 110, el: 32, az: 200, hour: 20, dur: 9, weather: 'drizzle', cap: ['大其力 · 金三角环岛的雨夜', 'Tachileik · a rainy night at the Golden Triangle', 'တာချီလိတ် · ရွှေတြိဂံ'] },
   { at: 'myawaddy', dist: 110, el: 30, az: 90, hour: 18.6, dur: 8, cap: ['妙瓦底 · 泰缅友谊桥', 'Myawaddy · the Friendship Bridge', 'မြဝတီ · ချစ်ကြည်ရေးတံတား'] },
-  { at: 'mawlamyine', dist: 110, el: 26, az: -100, hour: 17.6, dur: 9, cap: ['毛淡棉 · 河岸教堂与海滨日落', 'Mawlamyine · church and sunset', 'မော်လမြိုင် · နေဝင်ချိန်'] },
+  { at: 'mawlamyine', dist: 110, el: 26, az: -100, hour: 17.6, dur: 9, cap: ['毛淡棉 · 山脊佛塔与江口落日', 'Mawlamyine · ridge pagodas and a river-mouth sunset', 'မော်လမြိုင် · ကျိုက်သံလန်နှင့် နေဝင်ချိန်'] },
   { at: 'myeik', dist: 150, el: 30, az: 30, hour: 11, dur: 9, weather: 'clear', cap: ['丹老群岛 · 翡翠色的海', 'The Mergui Archipelago', 'မြိတ်ကျွန်းစု'] },
   { at: 'myeik', dist: 26, el: -6, az: 70, hour: 11.5, dur: 10, fx: 'dive', cap: ['潜入海底：珊瑚与海龟', 'Under the sea: coral and turtles', 'ပင်လယ်အောက် · သန္တာနှင့် လိပ်'] },
   { at: [97.4, 17.5], dist: 1200, el: 45, az: 10, hour: 16, dur: 8, cap: ['镜头缓缓升高', 'Rising slowly', 'အပေါ်သို့'] },

@@ -76,10 +76,10 @@
     {
       "id": "mawlamyine", "zh": "毛淡棉", "en": "Mawlamyine", "my": "မော်လမြိုင်", "region": 5,
       "lat": 16.4905, "lon": 97.6283, "poi": "Town centre on the Thanlwin", "rank": 2,
-      "diorama": null, "thumb": "thumbs/mawlamyine.jpg", "weather": "clear",
-      "landmarks": [["圣马太教堂", "St Matthew's Church", "စိန့်မဿဲဘုရားကျောင်း"], ["山顶佛塔", "Ridge pagoda", "ကျိုက်သံလန်ဘုရား"], ["丹伦江河口", "Thanlwin estuary", "သံလွင်မြစ်ဝ"]],
-      "about": ["孟邦首府，丹伦江入海口的老港城，山脊上佛塔连绵，河岸教堂钟楼报时。", "Capital of Mon State, an old port where the Thanlwin meets the sea; pagodas line the ridge and a church tower keeps time.", "မွန်ပြည်နယ်မြို့တော်။ သံလွင်မြစ်ဝ ဆိပ်ကမ်းမြို့ဟောင်း။"],
-      "features": ["钟表运行", "教堂钟声", "河口船只", "海滨日落"]
+      "diorama": "mawlamyine-diorama", "thumb": "../covers/mawlamyine.jpg", "weather": "clear", "miniYaw": -90,
+      "landmarks": [["吉丹兰佛塔", "Kyaikthanlan Pagoda", "ကျိုက်သံလန်ဘုရား"], ["萨尔温江大桥", "Thanlwin Bridge", "သံလွင်တံတား"], ["比卢岛渡口", "Bilu Island ferry", "ဘီလူးကျွန်း ကူးတို့"]],
+      "about": ["孟邦首府，丹伦江（萨尔温江）入海口的老港城：山脊上佛塔连绵，江上渡轮往返比卢岛，公路铁路大桥通往莫塔马。", "Capital of Mon State, an old port where the Thanlwin meets the sea: pagodas line the ridge, ferries cross to Bilu Island and a road-and-rail bridge leads to Mottama.", "မွန်ပြည်နယ်မြို့တော်။ သံလွင်မြစ်ဝ ဆိပ်ကမ်းမြို့ဟောင်း။"],
+      "features": ["江上渡轮与船只", "公路铁路大桥", "滨江夜市", "可驾驶三轮车"]
     },
     {
       "id": "myeik", "zh": "丹老", "en": "Myeik", "my": "မြိတ်", "region": 14,

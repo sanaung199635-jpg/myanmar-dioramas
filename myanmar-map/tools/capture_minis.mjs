@@ -12,8 +12,9 @@ import { writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const [BASE, OUT] = process.argv.slice(2);
-if (!BASE || !OUT) throw new Error('usage: node capture_minis.mjs <site base url> <out folder>');
+// an optional third argument names the cities to capture (comma-separated); the others keep their files
+const [BASE, OUT, ONLY] = process.argv.slice(2);
+if (!BASE || !OUT) throw new Error('usage: node capture_minis.mjs <site base url> <out folder> [id,id]');
 mkdirSync(OUT, { recursive: true });
 const RES = 768;
 // [map id, diorama folder, half width of the captured square in the diorama's own units]
@@ -21,7 +22,8 @@ const LIST = [
   ['bagan', 'bagan-diorama', 175], ['taunggyi', 'taunggyi-diorama', 175], ['mandalay', 'mandalay-diorama', 200],
   ['lashio', 'lashio-diorama', 185], ['naypyidaw', 'naypyidaw-diorama', 175], ['myeik', 'myeik-diorama', 175],
   ['myitkyina', 'myitkyina-diorama', 175], ['tachileik', 'tachileik-diorama', 320], ['yangon', 'shwedagon-diorama', 19],
-];
+  ['mawlamyine', 'mawlamyine-diorama', 320],
+].filter(([id]) => !ONLY || ONLY.split(',').includes(id));
 
 // runs inside the diorama page: (half, res, cx, cz, 'col' | 'h') => JSON
 const CAPTURE = `(async (HALF, RES, CX, CZ, MODE) => {
